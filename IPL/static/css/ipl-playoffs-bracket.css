@@ -1,0 +1,263 @@
+.ipl-playoffs {
+  --ipl-line: rgba(190, 220, 255, .52);
+  --ipl-win: var(--hm-green);
+  --ipl-loss: var(--hm-red);
+  margin-top: 34px;
+  scroll-margin-top: 84px;
+}
+
+.ipl-playoffs,
+.ipl-playoffs * {
+  box-sizing: border-box;
+}
+
+.ipl-bracket-shell {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid var(--hm-line);
+  border-radius: var(--hm-r-md);
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.ipl-bracket-shell::before,
+.ipl-bracket-shell::after {
+  position: absolute;
+  z-index: 3;
+  top: 1px;
+  bottom: 1px;
+  width: 24px;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+.ipl-bracket-shell::before {
+  left: 1px;
+  background: linear-gradient(90deg, var(--hm-bg-1), transparent);
+}
+
+.ipl-bracket-shell::after {
+  right: 1px;
+  background: linear-gradient(270deg, var(--hm-bg-1), transparent);
+}
+
+.ipl-bracket-shell.can-scroll-left::before,
+.ipl-bracket-shell.can-scroll-right::after {
+  opacity: .7;
+}
+
+.ipl-bracket-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.ipl-bracket-wrap::-webkit-scrollbar { display: none; }
+
+.ipl-bracket-sizer { position: relative; }
+
+.ipl-bracket-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+
+.ipl-bracket-lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ipl-bracket-lines path {
+  fill: none;
+  stroke: var(--ipl-line);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 2px rgba(110, 190, 255, .28));
+  transition: stroke .25s ease;
+}
+
+.ipl-bracket-lines path.is-win { stroke: var(--ipl-win); }
+.ipl-bracket-lines path.is-loss { stroke: var(--ipl-loss); }
+
+.ipl-bracket-match {
+  position: absolute;
+  width: 220px;
+}
+
+.ipl-bracket-match__label {
+  position: absolute;
+  top: 116px;
+  left: 0;
+  width: 220px;
+  color: var(--hm-ink-3);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ipl-bracket-slot {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 220px;
+  height: 48px;
+  padding: 0 14px;
+  color: var(--hm-ink);
+  background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.065));
+  border: 1px solid var(--hm-line-2);
+  border-radius: var(--hm-r-md);
+  box-shadow: 0 8px 20px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background .15s ease, border-color .15s ease, opacity .2s ease, box-shadow .15s ease;
+}
+
+.ipl-bracket-slot:first-child { top: 0; }
+.ipl-bracket-slot:nth-child(2) { top: 56px; }
+
+.ipl-bracket-slot__logo {
+  flex: none;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+
+.ipl-bracket-slot__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ipl-bracket-slot__score {
+  flex: none;
+  color: #fff;
+  font-size: .9em;
+  white-space: nowrap;
+}
+
+.ipl-bracket-slot__score small {
+  color: var(--hm-ink-3);
+  font-size: .75em;
+}
+
+.ipl-bracket-slot:hover,
+.ipl-bracket-slot:focus-visible {
+  color: #fff;
+  background: linear-gradient(145deg, rgba(255,255,255,.2), rgba(255,255,255,.085));
+  border-color: var(--hm-line-2);
+  box-shadow: 0 8px 20px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.1);
+  text-decoration: none;
+}
+
+.ipl-bracket-slot:focus-visible,
+.ipl-bracket-champion:focus-visible {
+  outline: 2px solid var(--hm-gold);
+  outline-offset: 2px;
+}
+
+.ipl-bracket-slot.is-winner {
+  border-color: rgba(46,226,122,.72);
+  background: linear-gradient(100deg, rgba(46,226,122,.2), rgba(255,255,255,.065) 72%);
+  box-shadow: inset 4px 0 0 var(--hm-green), 0 8px 22px rgba(0,0,0,.28);
+}
+
+.ipl-bracket-slot.is-loser { color: var(--hm-ink-3); opacity: .58; }
+
+.ipl-bracket-badge {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  color: #fff;
+  border: 2px solid var(--hm-bg-1);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: .45;
+  box-shadow: 0 0 12px rgba(41,197,232,.28);
+}
+
+.ipl-bracket-badge.is-w { background: var(--hm-green); }
+.ipl-bracket-badge.is-l { background: var(--hm-red); }
+.ipl-bracket-badge.is-active { opacity: 1; transform: scale(1.08); }
+
+.ipl-bracket-champion {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 210px;
+  min-height: 48px;
+  padding: 8px 14px;
+  color: var(--hm-gold);
+  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
+  border: 1px solid var(--hm-line-2);
+  border-radius: var(--hm-r-md);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ipl-bracket-champion.is-decided {
+  border-color: rgba(255,194,71,.65);
+  background: linear-gradient(100deg, rgba(255,194,71,.18), rgba(255,255,255,.035) 72%);
+}
+
+.ipl-bracket-champion__trophy {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.ipl-bracket-champion__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ipl-playoffs *,
+  .ipl-playoffs *::before,
+  .ipl-playoffs *::after { transition: none !important; }
+}
+
+@media (max-width: 600px) {
+  .ipl-playoffs { margin-top: 28px; }
+  .ipl-bracket-wrap { --ipl-bracket-mobile-scale: .72; }
+  .ipl-bracket-match { width: 280px; }
+  .ipl-bracket-match__label {
+    top: 152px;
+    width: 280px;
+  }
+  .ipl-bracket-slot {
+    width: 280px;
+    height: 66px;
+    padding: 0 16px;
+    font-size: 16px;
+  }
+  .ipl-bracket-slot:nth-child(2) { top: 74px; }
+  .ipl-bracket-slot__logo { width: 36px; height: 36px; }
+  .ipl-bracket-champion { width: 210px; }
+}

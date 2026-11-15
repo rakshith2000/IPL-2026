@@ -7,7 +7,7 @@ from sqlalchemy.sql import text
 from .. import db
 from ..main import main
 from ..models import Pointstable, Fixture, Toppers
-from ..config import full_name, clr, sqclr
+from ..config import full_name, clr, sqclr, pofs
 from ..utils.dates import tz, start_DT
 from ..services.standings import getRanksForPT, getNextOpponents
 
@@ -177,6 +177,14 @@ def index():
                                     Pointstable.NRR.desc(), Pointstable.id.asc()).all()
     TP = {t.category: t.stats for t in Toppers.query.order_by(Toppers.id.asc())}
     finalsData = Fixture.query.filter(Fixture.Match_No == 'Final').first()
+    playoff_labels = {key.lower(): label for key, label in pofs.items()}
+    playoff_fixtures = Fixture.query.filter(
+        Fixture.Match_No.in_(playoff_labels.values())
+    ).all()
+    playoff_matches = {
+        key: next((fx for fx in playoff_fixtures if fx.Match_No == label), None)
+        for key, label in playoff_labels.items()
+    }
     fixtures = Fixture.query.order_by(Fixture.id).all()
     now = datetime.now(tz).replace(tzinfo=None)
     ordered = sorted(fixtures, key=lambda fx: start_DT(fx.Date, fx.Time))
@@ -213,6 +221,7 @@ def index():
                            spotlight_matches=spotlight_matches,
                            spotlight_index=spotlight_index,
                            records=_homepage_records(fixtures),
+                           playoff_matches=playoff_matches,
                            playoff_spots=4)
 
 @main.route('/pointstable')
