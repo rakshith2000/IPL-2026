@@ -26,6 +26,10 @@
 
   var STATE = null;        /* fixtures + team colours, fetched once */
   var LAST = null;         /* the most recent simulate() answer */
+  var SIMULATED_SCORES = {};
+  var BASELINE = null;
+  var baselineToken = 0;
+  var SPOTS = 4;
   var PICKS = load(STORE, {});
   /* replay mode: the real results are set aside and the whole season is open.
      Opening a played season one match at a time is the thing nobody wants to
@@ -164,6 +168,8 @@
       .then(function (data) {
         if (token !== simToken) return;        /* a newer click already won */
         LAST = data;
+        SIMULATED_SCORES = data.generated_scores || {};
+        if (data.spots) SPOTS = data.spots;
         render();
       })
       .catch(function (err) {
@@ -321,10 +327,11 @@
       ? '<div class="pr-scores">' + scoreCol(m, 'a', a) + scoreCol(m, 'b', b) + '</div>'
       : '';
 
-    /* A pick with no scores says who won but not by how much, so that match
-       stops contributing to run rate. Worth saying out loud on a rewrite,
-       where it silently drops a margin that used to be there. */
-    var note = (isRewrite && !hasScores(m.no))
+    var note = (pick && pick !== 'NR' && !hasScores(m.no))
+      ? '<div class="pr-note"><span class="material-icons-round">info</span>' +
+        '<span>A scoreline is simulated for NRR unless both scorecards are supplied. ' +
+        'Set both innings below to use your own score instead.</span></div>'
+      : (isRewrite && !hasScores(m.no))
       ? '<div class="pr-note"><span class="material-icons-round">info</span>' +
         '<span>This match no longer counts towards net run rate &mdash; set the ' +
         'scores below to put a margin back on it.</span></div>'
@@ -361,10 +368,23 @@
     return !!(p.a && p.b);
   }
 
+  function formatOvers(overs) {
+    var whole = Math.floor(overs);
+    var balls = Math.round((overs - whole) * 6);
+    if (balls === 6) return (whole + 1) + '.0';
+    return whole + '.' + balls;
+  }
+
   function scoreCol(m, side, abv) {
     var v = (PICKS[m.no] || {})[side + '_raw'] || {};
+    var simulated = SIMULATED_SCORES[m.no] && SIMULATED_SCORES[m.no][side];
+    var simulatedScore = simulated
+      ? '<small class="pr-score__sim">Simulated example: ' + simulated.runs +
+        ' runs · ' + formatOvers(simulated.overs) + ' ov</small>'
+      : '';
     return '<div class="pr-score">' +
              '<div class="pr-score__head">' + crest(abv, 'pr-crest--xs') + esc(abv) + ' innings</div>' +
+             simulatedScore +
              '<div class="pr-score__grid">' +
                FIELDS.map(function (f) {
                  var at = 'data-no="' + esc(m.no) + '" data-side="' + side +
@@ -485,14 +505,19 @@
 
   function tablePanel() {
     if (!LAST) return skeleton();
+    var scorelinePicks = Object.keys(LAST.generated_scores || {}).length;
     countEl.innerHTML = LAST.remaining
       ? '<b>' + LAST.remaining + '</b> matches simulated ' +
         LAST.sims.toLocaleString() + ' times each &middot; ' + LAST.ms + 'ms'
-      : 'Season fully decided &mdash; no simulation needed';
+      : scorelinePicks
+        ? '<b>' + scorelinePicks + '</b> picked scoreline' +
+          (scorelinePicks === 1 ? '' : 's') + ' sampled ' +
+          LAST.sims.toLocaleString() + ' times each &middot; ' + LAST.ms + 'ms'
+        : 'Season fully decided &mdash; no simulation needed';
 
     var rows = LAST.table.map(function (r) {
       var nrrCls = r.nrr > 0 ? ' is-pos' : (r.nrr < 0 ? ' is-neg' : '');
-      return '<tr class="' + (r.pos <= 4 ? 'is-in' : '') + (r.pos === 4 ? ' is-cut' : '') + '">' +
+      return       '<tr class="' + (r.pos <= SPOTS ? 'is-in' : '') + (r.pos === SPOTS ? ' is-cut' : '') + '">' +
                '<td class="pr-tbl__pos">' + r.pos + '</td>' +
                '<td class="pr-tbl__team">' + crest(r.team, 'pr-crest--xs') + esc(r.team) + '</td>' +
                '<td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + r.nr + '</td>' +
@@ -504,7 +529,9 @@
     return '<section class="pr-card">' +
              '<div class="pr-card__head"><span class="material-icons-round">table_rows</span>' +
                'Predicted standings<small>' +
-               (LAST.remaining ? LAST.remaining + ' left to simulate' : 'every match decided') +
+               (LAST.remaining ? LAST.remaining + ' left to simulate'
+                : scorelinePicks ? scorelinePicks + ' picked scorelines sampled'
+                : 'every match decided') +
                '</small></div>' +
              '<div class="pr-tblwrap"><table class="pr-tbl">' +
                '<thead><tr><th>#</th><th class="pr-tbl__team">Team</th><th>M</th><th>W</th>' +
@@ -512,7 +539,52 @@
                '<tbody>' + rows + '</tbody>' +
              '</table></div>' +
            '</section>' +
-           LAST.table.map(scenarioCard).join('');
+           LAST.table.map(scenarioCard).join('') +
+           researchPanel();
+  }
+
+  function researchPanel() {
+    var research = STATE && STATE.research;
+    if (!research) return '';
+    var teams = Object.keys(research.teams || {}).map(function (code) {
+      var item = research.teams[code] || {};
+      var reports = (item.reports || []).slice(0, 3).map(function (report) {
+        var title = report.source_title || report.player || 'Source';
+        var topic = String(report.topic || 'update').replace(/_/g, ' ');
+        var publishedAt = String(report.published_at || '').slice(0, 10);
+        return '<li><b>' + esc(report.player || 'Team update') + '</b> · ' +
+          esc(topic) + ' · ' + esc(publishedAt) + ' — ' +
+          esc(report.evidence) + ' <a href="' + esc(report.source) +
+          '" target="_blank" rel="noopener noreferrer">' + esc(title) + '</a></li>';
+      }).join('');
+      var adjustment = item.active
+        ? '<small class="pr-research__adjustment">Applied to match scores: batting ' +
+          (item.batting_adjustment_runs > 0 ? '+' : '') +
+          Number(item.batting_adjustment_runs || 0).toFixed(1) +
+          ' runs · bowling concessions ' +
+          (item.bowling_adjustment_runs > 0 ? '+' : '') +
+          Number(item.bowling_adjustment_runs || 0).toFixed(1) + ' runs</small>'
+        : '<small class="pr-research__adjustment">No active score adjustment</small>';
+      return '<article class="pr-research__team">' +
+        '<div class="pr-research__teamhead">' + crest(code, 'pr-crest--xs') +
+        '<b>' + esc(team(code).name) + '</b><span>' +
+        (item.fresh ? 'Fresh' : item.refreshed_at ? 'Stale' : 'Not researched') +
+        '</span></div>' +
+        '<p>' + esc(item.summary || 'No cached research snapshot.') + '</p>' +
+        adjustment +
+        (reports ? '<ul>' + reports + '</ul>' : '') +
+        '</article>';
+    }).join('');
+    var status = research.all_teams_refreshed
+      ? 'Snapshots refresh every six hours; stale or uncited research is excluded from probabilities.'
+      : 'Team research is not configured or has not completed its first refresh.';
+    return '<section class="pr-card pr-research">' +
+      '<div class="pr-card__head"><span class="material-icons-round">manage_search</span>' +
+      'Team research signals<small>' +
+      (research.refreshed_at ? 'Latest refresh ' + esc(research.refreshed_at.replace('T', ' ').slice(0, 16)) + ' UTC' : 'No refresh yet') +
+      '</small></div><p class="pr-research__note">' + status +
+      ' Match results already included in the statistical model are not counted twice.</p>' +
+      '<div class="pr-research__grid">' + teams + '</div></section>';
   }
 
   /* One team's route in. The two lines the server works out — what it has to
@@ -550,18 +622,47 @@
 
   function renderDock() {
     if (!LAST) return;
-    var ranked = LAST.table.slice().sort(function (x, y) { return y.top4 - x.top4; });
+    var ranked = LAST.table.slice().sort(function (x, y) {
+      var xQualified = x.top4 >= 100;
+      var yQualified = y.top4 >= 100;
+      if (xQualified !== yQualified) return xQualified ? -1 : 1;
+      return xQualified ? y.top2 - x.top2 : y.top4 - x.top4;
+    });
 
     dockStrip.innerHTML = ranked.map(function (r) {
       var cls = r.top4 >= 99.5 ? ' is-safe' : (r.top4 < 0.5 ? ' is-out' : '');
+      var qualified = r.top4 >= 100;
+      var top2Confirmed = qualified && r.top2 >= 100;
+      if (qualified) cls += ' is-qualified';
+      var metric = qualified ? r.top2 : r.top4;
+      var baselineOdds = BASELINE && BASELINE[r.team];
+      var baselineMetric = baselineOdds
+        ? (qualified ? baselineOdds.top2 : baselineOdds.top4) : null;
+      var delta = baselineMetric === null
+        ? null : Math.round((metric - baselineMetric) * 10) / 10;
+      var movement = delta === null
+        ? '<span class="pr-odds__delta is-flat" title="Change unavailable until baseline odds load">—</span>'
+        : '<span class="pr-odds__delta ' +
+            (delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : 'is-flat') +
+            '" title="Change vs no-picks baseline, in percentage points" aria-label="' +
+            (delta > 0 ? 'Increase of ' : delta < 0 ? 'Decrease of ' : 'No change, ') +
+            Math.abs(delta).toFixed(1) + ' percentage points">' +
+            '<span class="material-icons-round">' +
+              (delta > 0 ? 'trending_up' : delta < 0 ? 'trending_down' : 'trending_flat') +
+            '</span>' + (delta > 0 ? '+' : '') + delta.toFixed(1) + '%</span>';
+      var outcome = top2Confirmed
+        ? '<span class="pr-odds__confirmed">Top 2 Confirmed</span>'
+        : '<span class="pr-odds__v">' + (qualified ? 'T2: ' : '') + pct(metric) + '</span>' +
+          movement;
       return '<span class="pr-odds' + cls + '" style="' + tint(r.team) + '">' +
-               crest(r.team, 'pr-crest--sm') +
+               '<span class="pr-odds__top">' + crest(r.team, 'pr-crest--sm') + '</span>' +
+               (qualified ? '<span class="pr-odds__qual" aria-label="Qualified">Q</span>' : '') +
                '<b>' + esc(r.team) + '</b>' +
-               '<span class="pr-odds__v">' + pct(r.top4) + '</span>' +
+               outcome +
              '</span>';
     }).join('');
 
-    dockMeta.textContent = LAST.remaining
+    dockMeta.textContent = LAST.remaining || Object.keys(LAST.generated_scores || {}).length
       ? LAST.sims.toLocaleString() + ' sims · ' + LAST.ms + 'ms'
       : 'season decided';
   }
@@ -767,10 +868,39 @@
   }
 
   function setReplay(on) {
+    var changed = REPLAY !== !!on;
     REPLAY = !!on;
     store(REPLAY_STORE, REPLAY);
     replayBtn.setAttribute('aria-pressed', String(REPLAY));
     banner.hidden = !REPLAY;
+    if (changed && STATE) loadBaseline();
+  }
+
+  function loadBaseline() {
+    var token = ++baselineToken;
+    BASELINE = null;
+    renderDock();
+    fetch('/api/predictor/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ picks: {}, replay: REPLAY })
+    })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) {
+        if (token !== baselineToken) return;
+        BASELINE = {};
+        data.table.forEach(function (r) {
+          BASELINE[r.team] = { top4: r.top4, top2: r.top2 };
+        });
+        renderDock();
+      })
+      .catch(function (err) {
+        if (token !== baselineToken) return;
+        if (window.console) console.warn('predictor baseline:', err);
+        BASELINE = null;
+        renderDock();
+      });
   }
 
   /* Open the whole season at once. Mid-season there is no sane way to do this
@@ -863,6 +993,7 @@
       Object.keys(PICKS).forEach(function (no) { if (!known[no]) delete PICKS[no]; });
       save();
       render();
+      loadBaseline();
       runSim();
     })
     .catch(function (err) {

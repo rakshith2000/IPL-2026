@@ -7,7 +7,7 @@ import os, requests, uuid
 from datetime import datetime, timedelta
 
 # Same season reference data main.py reads, out of config.json
-from .config import liveURL_Prefix, liveURL_Suffix, full_name
+from .config import liveURL_Prefix, liveURL_Suffix, full_name, SEASON_YEAR, PLAYOFF_SPOTS
 from .utils.formatting import super_overs
 
 def render_live_URL(tA, tB, mn, dt):
@@ -45,6 +45,8 @@ def create_app():
     # Three templates print a fixture's super overs; they all read the stored
     # A_info/B_info through this rather than reaching for the keys themselves.
     app.jinja_env.globals['super_overs'] = super_overs
+    app.jinja_env.globals['SEASON'] = SEASON_YEAR
+    app.jinja_env.globals['SPOTS'] = PLAYOFF_SPOTS
 
     db.init_app(app)
     login_manager = LoginManager()
@@ -68,6 +70,7 @@ def create_app():
 
     from . import models
     from .main import refresh_qualification, update_toppers
+    from .services.team_intelligence import refresh_team_intelligence
 
     scheduler = APScheduler()
     scheduler.init_app(app)
@@ -88,6 +91,13 @@ def create_app():
     def seed_command():
         """Load reference data into the tables."""
         seed_all()
+
+    @app.cli.command('refresh-team-intelligence')
+    def refresh_team_intelligence_command():
+        """Fetch, validate, and store source-backed team research now."""
+        with app.app_context():
+            result = refresh_team_intelligence()
+            print(f"Team research refreshed for {result['teams']} teams.")
 
     with app.app_context():
         db.create_all()
@@ -114,5 +124,20 @@ def create_app():
                 print("Top players updated.")
             except Exception as e:
                 print(f"Error updating toppers: {e}")
+
+    @scheduler.task(
+        'cron', id='team_intelligence_task', hour='*/6',
+        timezone='Asia/Kolkata', misfire_grace_time=3600,
+    )
+    def update_team_intelligence_task():
+        with app.app_context():
+            try:
+                result = refresh_team_intelligence()
+                app.logger.info(
+                    "Team research refreshed for %s teams at %s",
+                    result['teams'], result['refreshed_at'],
+                )
+            except Exception:
+                app.logger.exception("Scheduled team research refresh failed")
 
     return app

@@ -23,11 +23,12 @@ import time
 
 from .. import db
 from ..models import Pointstable, Fixture
-from ..config import pofs, full_name, clr, teamID
+from ..config import pofs, full_name, clr, teamID, PLAYOFF_SPOTS
 from ..utils.overs import ovToPer
 from .playoffs import (calibrate_match_model, simulate_season, match_win_prob,
                        home_venue_map, innings_observations)
 from .pointstable import _booked
+from .team_intelligence import current_team_signals, latest_team_research
 
 # Sims are shared out so the wall clock stays roughly flat however much season
 # is left. Measured best-of-five on a laptop, the cost fits
@@ -93,7 +94,20 @@ def get_model(replay=False, skip=()):
         home_of = home_venue_map()
         obs = [] if replay else innings_observations(home_of, skip=key[2])
         _MODEL_CACHE[key] = calibrate_match_model(observations=obs, home_of=home_of)
-    return _MODEL_CACHE[key]
+    fitted = _MODEL_CACHE[key]
+    model = dict(fitted)
+    model['attack'] = dict(fitted['attack'])
+    model['defence'] = dict(fitted['defence'])
+    signals = current_team_signals()
+    adjustments = {}
+    for team, signal in signals.items():
+        if team not in model['attack']:
+            continue
+        model['attack'][team] += signal['batting']
+        model['defence'][team] += signal['bowling']
+        adjustments[team] = signal
+    model['research_adjustments'] = adjustments
+    return model
 
 
 # --------------------------------------------------------------------- state
@@ -169,7 +183,9 @@ def get_state():
         'order': [t['team'] for t in base],
         'league': league, 'playoffs': playoffs, 'base': base,
         'playoff_labels': pofs,
+        'spots': PLAYOFF_SPOTS,
         'unplayed': sum(1 for m in league if not m['played']),
+        'research': latest_team_research(),
     }
 
 
@@ -223,13 +239,16 @@ def build_table(picks, state=None, replay=False):
                          'a': {runs, wkts, overs}, 'b': {...}}}
     and overrides any match, played or not - replaying a completed one is the
     point of a simulator.
+    A winner-only pick queues a scoreline draw for the Monte Carlo so the
+    selected result still contributes to NRR without changing its awarded points.
 
     Three states, then. A match with a 'w' takes that result. A match marked
     'open' has its real result set aside and is simulated like any unplayed one
     - which is what the per-match Re-predict button means, and without it that
     button could only ever re-show a result that was still being counted.
     Anything else falls back to what really happened, or is simulated if it has
-    not been played.
+    not been played. The result is ranked rows, unpicked fixtures, chosen
+    winners, and winner-only picks needing generated scorelines.
 
     replay=True drops the real results altogether, so the season starts from an
     empty table and every match is either picked or simulated. Half a season in,
@@ -238,7 +257,7 @@ def build_table(picks, state=None, replay=False):
     state = state or get_state()
     rows = {t['team']: _blank(t['team']) for t in state['base']}
 
-    used, remaining = {}, []
+    used, remaining, generated_scores = {}, [], []
     for m in state['league']:
         a_row, b_row = rows.get(m['a']), rows.get(m['b'])
         pick = (picks or {}).get(m['no']) or {}
@@ -254,8 +273,8 @@ def build_table(picks, state=None, replay=False):
         if mine:
             used[m['no']] = choice
             _award(a_row, b_row, 'NR' if choice == 'NR' else ('a' if choice == m['a'] else 'b'))
-            # scores are optional: a pick says who won, not by how much, and
-            # inventing a margin would move net run rate on no evidence
+            if choice != 'NR' and not (pick.get('a') and pick.get('b')):
+                generated_scores.append((m['no'], m['a'], m['b'], choice, m['venue']))
             _apply_score(a_row, pick.get('a'), pick.get('b'))
             _apply_score(b_row, pick.get('b'), pick.get('a'))
             continue
@@ -274,7 +293,7 @@ def build_table(picks, state=None, replay=False):
         row['nrr'] = round(scored - conceded, 3) if (row['of'] and row['ob']) else 0.0
 
     ranked = sorted(rows.values(), key=lambda r: (-r['pts'], -r['w'], -r['nrr'], r['team']))
-    return ranked, remaining, used
+    return ranked, remaining, used, generated_scores
 
 
 def _book(row, mine, theirs):
@@ -399,7 +418,11 @@ def _scenario(odds, row, remaining, sim, model):
 # ------------------------------------------------------------------ simulate
 
 def simulate(picks=None, sims=None, detail=True, replay=False):
-    """The whole answer for one set of picks: table, odds and scenarios."""
+    """Return standings and odds, including generated scorecards for winner-only picks.
+
+    The displayed NRR is the mean after generated scores; qualification odds use
+    each sampled scoreline independently.
+    """
     started = time.perf_counter()
     state = get_state()
     picks = picks or {}
@@ -411,19 +434,31 @@ def simulate(picks=None, sims=None, detail=True, replay=False):
             and ((picks.get(m['no']) or {}).get('w')
                  or (picks.get(m['no']) or {}).get('open'))}
     model = get_model(replay, held)
-    ranked, remaining, used = build_table(picks, state, replay)
+    ranked, remaining, used, generated_scores = build_table(picks, state, replay)
 
     teams_in = {r['team']: {'points': r['pts'], 'wins': r['w'], 'runs_for': r['rf'],
                             'overs_faced': r['of'], 'runs_against': r['ra'],
                             'overs_bowled': r['ob']} for r in ranked}
-    count = _sim_count(len(remaining)) if sims is None else sims
-    sim = simulate_season(teams_in, remaining, model=model, sims=count, detail=detail)
+    count = _sim_count(len(remaining) + len(generated_scores)) if sims is None else sims
+    sim = simulate_season(teams_in, remaining, model=model, sims=count, detail=detail,
+                          forced_score_matches=generated_scores)
     odds = sim['teams']
 
     left = {}
     for a, b, _venue in remaining:
         left[a] = left.get(a, 0) + 1
         left[b] = left.get(b, 0) + 1
+
+    picked_nrr = sim.get('picked_nrr', {})
+    picked_stats = sim.get('picked_stats', {})
+    for r in ranked:
+        stats = picked_stats.get(r['team'], {})
+        r['rf'] = stats.get('runs_for', r['rf'])
+        r['of'] = stats.get('overs_faced', r['of'])
+        r['ra'] = stats.get('runs_against', r['ra'])
+        r['ob'] = stats.get('overs_bowled', r['ob'])
+        r['nrr'] = round(picked_nrr.get(r['team'], r['nrr']), 3)
+    ranked.sort(key=lambda r: (-r['pts'], -r['w'], -r['nrr'], r['team']))
 
     rows = []
     for pos, r in enumerate(ranked, start=1):
@@ -439,7 +474,9 @@ def simulate(picks=None, sims=None, detail=True, replay=False):
         'table': rows,
         'remaining': len(remaining),
         'picked': used,
-        'sims': count if remaining else 0,
+        'generated_scores': sim.get('generated_scores', {}),
+        'spots': PLAYOFF_SPOTS,
+        'sims': count if remaining or generated_scores else 0,
         'ms': int((time.perf_counter() - started) * 1000),
         'replay': bool(replay),
         'held': sorted(held),
@@ -522,12 +559,15 @@ def impact(match_no, picks=None, replay=False):
     for side in (match['a'], match['b']):
         forced = dict(picks)
         forced[match_no] = dict(forced.get(match_no) or {}, w=side)
-        ranked, remaining, _ = build_table(forced, state, replay)
+        ranked, remaining, _, generated_scores = build_table(forced, state, replay)
         teams_in = {r['team']: {'points': r['pts'], 'wins': r['w'], 'runs_for': r['rf'],
                                 'overs_faced': r['of'], 'runs_against': r['ra'],
                                 'overs_bowled': r['ob']} for r in ranked}
-        odds = simulate_season(teams_in, remaining, model=model,
-                               sims=_sim_count(len(remaining), IMPACT_FRACTION))['teams']
+        odds = simulate_season(
+            teams_in, remaining, model=model,
+            sims=_sim_count(len(remaining) + len(generated_scores), IMPACT_FRACTION),
+            forced_score_matches=generated_scores,
+        )['teams']
         out[side] = {t: o['top4'] for t, o in odds.items()}
 
     a, b = match['a'], match['b']

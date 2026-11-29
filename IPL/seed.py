@@ -51,7 +51,7 @@ def seed_fixtures():
                    Team_A=r[3], Team_B=r[4], Venue=r[5], Match_ID=r[6],
                    A_info={'runs': 0, 'overs': 0.0, 'wkts': 0},
                    B_info={'runs': 0, 'overs': 0.0, 'wkts': 0})
-           for r in _rows('IPL2026.csv') if r[0] not in have]
+           for r in _rows('IPL-FIXTURE-2026.csv') if r[0] not in have]
     db.session.add_all(new); db.session.commit()
     return len(new)
 
@@ -62,7 +62,7 @@ def seed_squad():
                  Keeper=r[5], Overseas=r[6], Role=r[7], Player_URL=r[8],
                  Nationality=r[9], DOB=datetime.strptime(r[10], '%d %B %Y').date(),
                  Debut=r[11], Batting=r[12], Bowling=r[13])
-           for r in _rows('all teams squad ipl.csv') if r[2] not in have]
+           for r in _rows('IPL-SQUAD-2026.csv') if r[2] not in have]
     db.session.add_all(new); db.session.commit()
     return len(new)
 

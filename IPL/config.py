@@ -38,6 +38,9 @@ full_name = _teams['full_name']
 champions = _teams['champions']
 teams_data = _teams['info']
 teams_social = _teams['social']
+SEASON_YEAR = '2026'
+PLAYOFF_SPOTS = 4
+TEAMS = [team for team in full_name if team != 'TBA']
 
 # JSON object keys are always strings; the feeds hand team ids back as numbers
 # and team_abbr() looks them up as ints, so cast on the way in.
