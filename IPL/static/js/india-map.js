@@ -48,6 +48,7 @@
 
   var DEPTH = 0.4, TOP = DEPTH;               // a slab, not a block
   var DEFAULT_TILT = 0.62, TILT_MIN = 0.25, TILT_MAX = 1.15, YAW_LIMIT = 1.0;
+  var UZ_MIN = 0.55, UZ_MAX = 1.4;            // viewer zoom limits: nearest .. furthest
 
   /* ---------------------------------------------------------------- renderer */
   var renderer;
@@ -148,9 +149,9 @@
 
   /* ------------------------------------------------------------------- state */
   var S = {   // current values, eased towards the targets
-    yaw: -0.55, tilt: DEFAULT_TILT, zoom: 1.45, px: 0, py: 0, shift: 0
+    yaw: -0.55, tilt: DEFAULT_TILT, zoom: 1.45, uz: 1, px: 0, py: 0, shift: 0
   };
-  var T = { yaw: 0, tilt: DEFAULT_TILT, zoom: 1, px: 0, py: 0, shift: 0 };
+  var T = { yaw: 0, tilt: DEFAULT_TILT, zoom: 1, uz: 1, px: 0, py: 0, shift: 0 };
   var selected = null, idleSince = performance.now(), baseDist = 60, W = 0, H = 0;
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -171,7 +172,7 @@
     spinG.rotation.y = S.yaw + sway;          // drag right -> the near side of the map follows the pointer right
     tiltG.rotation.x = -S.tilt;
     land.position.set(-(S.px + CX), -(S.py + CY), 0);
-    camera.position.set(0, 0, baseDist * S.zoom);
+    camera.position.set(0, 0, baseDist * S.zoom * S.uz);
     camera.lookAt(0, 0, 0);
     var ox = 0, oy = 0;
     if (S.shift) { if (isNarrow()) oy = S.shift * H; else ox = S.shift * W; }
@@ -234,7 +235,7 @@
     var pin = pins.filter(function (p) { return p.team.code === code; })[0];
     if (!pin) return;
     selected = pin;
-    T.px = pin.home.x; T.py = pin.home.y; T.zoom = 0.42; T.yaw = 0;
+    T.px = pin.home.x; T.py = pin.home.y; T.zoom = 0.42; T.uz = 1; T.yaw = 0;
     T.tilt = Math.min(Math.max(S.tilt, 0.5), 0.95);
     T.shift = focusShift();
     root.classList.add('has-selection');
@@ -246,7 +247,7 @@
 
   function reset() {
     selected = null;
-    T.px = 0; T.py = 0; T.zoom = 1; T.yaw = 0; T.tilt = DEFAULT_TILT; T.shift = 0;
+    T.px = 0; T.py = 0; T.zoom = 1; T.uz = 1; T.yaw = 0; T.tilt = DEFAULT_TILT; T.shift = 0;
     root.classList.remove('has-selection');
     pins.forEach(function (p) { p.el.classList.remove('is-active'); });
     legendLinks.forEach(function (a) { a.classList.remove('is-active'); });
@@ -279,29 +280,60 @@
 
   /* ------------------------------------------------------------------- drag */
   var dragging = false, lastX = 0, lastY = 0, dragMoved = 0, velYaw = 0, sway = 0, downBadge = null;
+  var pointers = {}, pinching = false, pinchDist = 0;
+
+  function pointerCount() { return Object.keys(pointers).length; }
+  function pinchSpan() {
+    var ids = Object.keys(pointers), a = pointers[ids[0]], b = pointers[ids[1]];
+    return Math.hypot(a.x - b.x, a.y - b.y) || 1;
+  }
 
   stage.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('.hm-map__panel, .hm-map__reset, .hm-map__hint')) return;
+    if (e.target.closest('.hm-map__panel, .hm-map__reset, .hm-map__hint, .hm-map__zoom')) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+
+    if (pointerCount() === 2) {                 // a second finger turns the drag into a pinch
+      pinching = true; dragging = false; downBadge = null; dragMoved = 999;
+      pinchDist = pinchSpan();
+      return;
+    }
     downBadge = e.target.closest('.hm-map__badge');
     dragging = true; dragMoved = 0; lastX = e.clientX; lastY = e.clientY; velYaw = 0;
     stage.classList.add('is-dragging');
-    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
   });
+
   stage.addEventListener('pointermove', function (e) {
+    if (pointers[e.pointerId]) pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+
+    if (pinching && pointerCount() >= 2) {
+      var span = pinchSpan();
+      setZoom(T.uz * pinchDist / span, true);   // fingers apart -> closer
+      pinchDist = span;
+      idleSince = performance.now();
+      return;
+    }
     if (!dragging) return;
     var dx = e.clientX - lastX, dy = e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY; dragMoved += Math.abs(dx) + Math.abs(dy);
     T.yaw = clamp(T.yaw + dx * 0.0045, -YAW_LIMIT, YAW_LIMIT);
     S.yaw = T.yaw; velYaw = dx * 0.0045;
-    if (e.pointerType !== 'touch') {              // touch keeps vertical drags for page scroll
-      T.tilt = clamp(T.tilt - dy * 0.005, TILT_MIN, TILT_MAX); S.tilt = T.tilt;
-    }
+    T.tilt = clamp(T.tilt - dy * 0.005, TILT_MIN, TILT_MAX); S.tilt = T.tilt;   // up/down, mouse and touch alike
     idleSince = performance.now();
   });
+
   function endDrag(e) {
-    if (!dragging) return;
-    dragging = false; stage.classList.remove('is-dragging');
+    var wasTracked = !!pointers[e.pointerId];
+    delete pointers[e.pointerId];
     try { stage.releasePointerCapture(e.pointerId); } catch (err) { /* already released */ }
+
+    if (pinching) {                             // lifting one finger ends the pinch, not starts a drag
+      if (pointerCount() < 2) { pinching = false; stage.classList.remove('is-dragging'); }
+      setTimeout(function () { dragMoved = 0; }, 0);
+      return;
+    }
+    if (!dragging || !wasTracked) return;
+    dragging = false; stage.classList.remove('is-dragging');
     if (e.type === 'pointerup' && downBadge && dragMoved <= 6) {
       lastPointerPick = Date.now();
       toggle(downBadge.getAttribute('data-team'));
@@ -314,6 +346,30 @@
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', endDrag);
 
+  /* ------------------------------------------------------------------- zoom
+     uz is the viewer's own zoom, on top of the fly-in zoom a selection sets:
+     below 1 is closer. The wheel, the pinch and the +/- buttons all feed it. */
+  function setZoom(v, instant) {
+    T.uz = clamp(v, UZ_MIN, UZ_MAX);
+    if (instant || reduceMotion) S.uz = T.uz;
+  }
+
+  stage.addEventListener('wheel', function (e) {
+    if (e.target.closest('.hm-map__panel')) return;
+    var dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    var next = clamp(T.uz * Math.exp(dy * 0.0013), UZ_MIN, UZ_MAX);
+    if (next === T.uz) return;                  // already at the limit: let the page scroll on
+    e.preventDefault();
+    T.uz = next; idleSince = performance.now();
+  }, { passive: false });
+
+  root.querySelectorAll('[data-map-zoom]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setZoom(T.uz * (btn.getAttribute('data-map-zoom') === 'in' ? 0.78 : 1.28));
+      idleSince = performance.now();
+    });
+  });
+
   /* ------------------------------------------------------------------- loop */
   var visible = true, last = performance.now(), v3 = new THREE.Vector3();
 
@@ -322,7 +378,7 @@
     if (!visible || document.hidden || !W) return;
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
     var k = reduceMotion ? 1 : 1 - Math.exp(-dt * 6);
-    ['yaw', 'tilt', 'zoom', 'px', 'py', 'shift'].forEach(function (key) { S[key] += (T[key] - S[key]) * k; });
+    ['yaw', 'tilt', 'zoom', 'uz', 'px', 'py', 'shift'].forEach(function (key) { S[key] += (T[key] - S[key]) * k; });
 
     sway = (!reduceMotion && !selected && !dragging && now - idleSince > 3500)
       ? Math.sin(now * 0.00042) * 0.11 : 0;

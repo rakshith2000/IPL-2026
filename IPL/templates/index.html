@@ -526,6 +526,10 @@
                     <span><b>Drag to rotate</b><small>Tap a logo for the team</small></span>
                     <button type="button" class="hm-map__reset" data-map-reset>RESET</button>
                 </div>
+                <div class="hm-map__zoom" role="group" aria-label="Map zoom">
+                    <button type="button" data-map-zoom="in" aria-label="Zoom in"><span class="material-icons-round" aria-hidden="true">add</span></button>
+                    <button type="button" data-map-zoom="out" aria-label="Zoom out"><span class="material-icons-round" aria-hidden="true">remove</span></button>
+                </div>
                 <aside class="hm-map__panel" aria-live="polite" hidden></aside>
             </div>
             <ul class="hm-map__legend" aria-label="Franchise home cities">
@@ -781,3 +785,4 @@
 <script src="{{ url_for('static', filename='js/ipl-playoffs-bracket.js') }}" defer></script>
 
 {% endblock %}
+ 
