@@ -8,7 +8,7 @@ from .. import db
 from ..main import main
 from ..models import Pointstable, Fixture, Toppers
 from ..config import (full_name, clr, sqclr, pofs, teams_data, team_homes,
-                      map_clr, ptclr, champions)
+                      map_clr, champions)
 from ..utils.dates import tz, start_DT
 from ..services.standings import getRanksForPT, getNextOpponents
 
@@ -28,6 +28,17 @@ def _crest_gradient(code):
         return c['c3'], c['c2']
     return c['c1'], c['c2']
 
+def _luma(hex_colour):
+    """Rough brightness of a #rrggbb colour, 0 (black) to 255 (white)."""
+    h = hex_colour.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(ch * 2 for ch in h)
+    try:
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return 0
+    return 0.299 * r + 0.587 * g + 0.114 * b
+
 def _map_teams(pt_rows):
     """One record per franchise for the home-page India map, best placed first.
 
@@ -39,6 +50,8 @@ def _map_teams(pt_rows):
     for code, home in team_homes.items():
         rank, row = by_team.get(code, (None, None))
         info = teams_data.get(code, {})
+        pair = map_clr.get(code, {})
+        c1, c2 = pair.get('c1', '#444444'), pair.get('c2', '#ffffff')
         nrr = getattr(row, 'NRR', None)
         teams.append({
             'code': code,
@@ -47,9 +60,10 @@ def _map_teams(pt_rows):
             'lon': home['lon'],
             'lat': home['lat'],
             'lift': home.get('lift', 2.6),
-            'color': map_clr.get(code, '#ffffff'),
-            # the home state's fill on the map: the team's points-table colour
-            'state_color': ptclr.get(code, map_clr.get(code, '#ffffff')),
+            'state_color': c1,      # fills the team's home state
+            'ring_color': c2,       # the pulsing ring round the pin
+            # text/glow accent on the dark UI: whichever of the two is brighter
+            'color': c1 if _luma(c1) >= _luma(c2) else c2,
             'grad_a': _crest_gradient(code)[0],
             'grad_b': _crest_gradient(code)[1],
             'captain': info.get('Captain', ''),
@@ -424,3 +438,4 @@ def todayMatch():
         current_date = datetime.now(tz)
         current_date = current_date.replace(tzinfo=None)
         return render_template('liveMatches.html', FR=dt, fn=full_name, current_date=current_date, clr=clr)
+ 

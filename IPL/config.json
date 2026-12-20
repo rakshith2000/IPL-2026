@@ -169,16 +169,16 @@
     },
 
     "map": {
-      "CSK":  "#f9cd05",
-      "MI":   "#1fa2ff",
-      "RCB":  "#d9202f",
-      "KKR":  "#8b5cf6",
-      "SRH":  "#ff7a1a",
-      "DC":   "#4a56e2",
-      "PBKS": "#ff5468",
-      "RR":   "#ff4fa3",
-      "GT":   "#c2a15a",
-      "LSG":  "#19c2c9"
+      "CSK":  {"c1": "#fcee21", "c2": "#0b67b2"},
+      "MI":   {"c1": "#00549E", "c2": "#D1AB3E"},
+      "RCB":  {"c1": "#E40110", "c2": "#20285d"},
+      "KKR":  {"c1": "#3a225d", "c2": "#f1c025"},
+      "SRH":  {"c1": "#f26332", "c2": "#ffcc06"},
+      "DC":   {"c1": "#004080", "c2": "#E00034"},
+      "PBKS": {"c1": "#eb2222", "c2": "#ffdead"},
+      "RR":   {"c1": "#df238f", "c2": "#294096"},
+      "GT":   {"c1": "#0b1c31", "c2": "#e3ca7c"},
+      "LSG":  {"c1": "#aa003b", "c2": "#002554"}
     },
 
     "points_table": {
@@ -218,3 +218,4 @@
     "stats_list": "Key order sets the order the leaderboards are seeded into Toppers, and so the order they appear on the stats pages."
   }
 }
+ 

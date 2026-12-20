@@ -93,12 +93,9 @@
 
   STATES.forEach(function (st) {
     var code = HOME_STATES[st.n];
-    var top = new THREE.MeshStandardMaterial({
-      color: code ? teamColor[code] : SLATE,       // the team's points-table colour, as is
-      emissive: code ? teamColor[code] : 0x000000,
-      emissiveIntensity: code ? 0.3 : 0,
-      roughness: 0.7, metalness: 0.05
-    });
+    /* unlit, so a state shows exactly the colour in config.json (c1) with no
+       lighting, tint or fade applied to it */
+    var top = new THREE.MeshBasicMaterial({ color: code ? teamColor[code] : SLATE });
     st.p.forEach(function (rings) {
       var outer = ringPoints(rings[0]);
       var shape = new THREE.Shape(outer);
@@ -131,7 +128,7 @@
     stem.rotation.x = Math.PI / 2; stem.scale.y = lift; stem.position.set(p.x, p.y, TOP + lift / 2); land.add(stem);
 
     var rings = [0, 0.5].map(function (ph) {
-      var m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: t.color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+      var m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: t.ring_color || t.color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
       m.position.set(p.x, p.y, TOP + 0.04); land.add(m);
       return { mesh: m, phase: ph };
     });
@@ -369,3 +366,4 @@
   requestAnimationFrame(frame);
   }
 })();
+ 

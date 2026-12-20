@@ -49,5 +49,5 @@ teamID = {int(k): v for k, v in _teams['ids'].items()}
 
 clr = _colors['match']
 ptclr = _colors['points_table']
-map_clr = _colors['map']             # bright territory colours that read on a dark map
+map_clr = _colors['map']             # per team {c1, c2}: c1 fills the home state, c2 rings the pin
 sqclr = _colors['squad']
