@@ -38,6 +38,7 @@ full_name = _teams['full_name']
 champions = _teams['champions']
 teams_data = _teams['info']
 teams_social = _teams['social']
+team_homes = _teams['home']          # home city + lon/lat, for the home-page map
 SEASON_YEAR = '2026'
 PLAYOFF_SPOTS = 4
 TEAMS = [team for team in full_name if team != 'TBA']
@@ -48,4 +49,5 @@ teamID = {int(k): v for k, v in _teams['ids'].items()}
 
 clr = _colors['match']
 ptclr = _colors['points_table']
+map_clr = _colors['map']             # bright territory colours that read on a dark map
 sqclr = _colors['squad']

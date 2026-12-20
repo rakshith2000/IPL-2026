@@ -7,9 +7,65 @@ from sqlalchemy.sql import text
 from .. import db
 from ..main import main
 from ..models import Pointstable, Fixture, Toppers
-from ..config import full_name, clr, sqclr, pofs
+from ..config import (full_name, clr, sqclr, pofs, teams_data, team_homes,
+                      map_clr, ptclr, champions)
 from ..utils.dates import tz, start_DT
 from ..services.standings import getRanksForPT, getNextOpponents
+
+def _crest_gradient(code):
+    """The two colours of a team's crest gradient, same picks as crest_grad()
+    in macros/points.html so the map badges match the standings cards."""
+    c = clr.get(code)
+    if not c:
+        return '#444444', '#222222'
+    if code == 'RCB':
+        return c['c3'], c['c1']
+    if code == 'PBKS':
+        return c['c2'], c['c1']
+    if code == 'KKR':
+        return c['c2'], c['c3']
+    if code in ('MI', 'GT'):
+        return c['c3'], c['c2']
+    return c['c1'], c['c2']
+
+def _map_teams(pt_rows):
+    """One record per franchise for the home-page India map, best placed first.
+
+    Everything the map's side panel shows is gathered here so the browser does
+    no lookups of its own: where the team plays, who runs it, how it stands.
+    """
+    by_team = {row.team_name: (rank, row) for rank, row in enumerate(pt_rows, 1)}
+    teams = []
+    for code, home in team_homes.items():
+        rank, row = by_team.get(code, (None, None))
+        info = teams_data.get(code, {})
+        nrr = getattr(row, 'NRR', None)
+        teams.append({
+            'code': code,
+            'name': full_name.get(code, code),
+            'city': home['city'],
+            'lon': home['lon'],
+            'lat': home['lat'],
+            'lift': home.get('lift', 2.6),
+            'color': map_clr.get(code, '#ffffff'),
+            # the home state's fill on the map: the team's points-table colour
+            'state_color': ptclr.get(code, map_clr.get(code, '#ffffff')),
+            'grad_a': _crest_gradient(code)[0],
+            'grad_b': _crest_gradient(code)[1],
+            'captain': info.get('Captain', ''),
+            'coach': info.get('Coach', ''),
+            'owner': info.get('Owner', ''),
+            'venue': info.get('Venue', ''),
+            'titles': champions.get(code, []),
+            'rank': rank,
+            'played': getattr(row, 'P', 0) or 0,
+            'won': getattr(row, 'W', 0) or 0,
+            'lost': getattr(row, 'L', 0) or 0,
+            'points': getattr(row, 'Points', 0) or 0,
+            'nrr': '{:+.3f}'.format(nrr) if nrr is not None else '',
+        })
+    teams.sort(key=lambda t: (t['rank'] is None, t['rank'] or 0, t['code']))
+    return teams
 
 def _homepage_records(fixtures):
     """Derive compact season records from result data already stored locally."""
@@ -222,7 +278,8 @@ def index():
                            spotlight_index=spotlight_index,
                            records=_homepage_records(fixtures),
                            playoff_matches=playoff_matches,
-                           playoff_spots=4)
+                           playoff_spots=4,
+                           map_teams=_map_teams(PT))
 
 @main.route('/pointstable')
 def displayPT():

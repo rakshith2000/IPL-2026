@@ -115,6 +115,19 @@
       "SRH": {"Captain": "Pat Cummins", "Coach": "Daniel Vettori", "Owner": "Sun TV Network Ltd", "Venue": "Rajiv Gandhi Intl. Cricket Stadium"}
     },
 
+    "home": {
+      "CSK":  {"city": "Chennai",   "lon": 80.27, "lat": 13.08, "lift": 4.4},
+      "RCB":  {"city": "Bengaluru", "lon": 77.59, "lat": 12.97, "lift": 0.7},
+      "SRH":  {"city": "Hyderabad", "lon": 78.47, "lat": 17.38, "lift": 3.6},
+      "MI":   {"city": "Mumbai",    "lon": 72.88, "lat": 19.08, "lift": 2.0},
+      "GT":   {"city": "Ahmedabad", "lon": 72.59, "lat": 23.03, "lift": 2.6},
+      "RR":   {"city": "Jaipur",    "lon": 75.79, "lat": 26.91, "lift": 1.8},
+      "DC":   {"city": "Delhi",     "lon": 77.21, "lat": 28.61, "lift": 3.1},
+      "PBKS": {"city": "Mohali",    "lon": 76.73, "lat": 30.69, "lift": 5.0},
+      "LSG":  {"city": "Lucknow",   "lon": 80.95, "lat": 26.85, "lift": 2.6},
+      "KKR":  {"city": "Kolkata",   "lon": 88.36, "lat": 22.57, "lift": 2.6}
+    },
+
     "social": {
       "CSK":  {"web": "https://www.chennaisuperkings.com",  "x": "https://x.com/ChennaiIPL",
                "ig": "https://www.instagram.com/chennaiipl", "fb": "https://www.facebook.com/ChennaiIPL"},
@@ -153,6 +166,19 @@
       "RCB":  {"c1": "#20285d", "c2": "#444444", "c3": "hsl(356, 99%, 45%)"},
       "SRH":  {"c1": "#f26522", "c2": "#ed1a37", "c3": "#221f21"},
       "TBA":  {"c1": "#ffffff", "c2": "#ffffff", "c3": "#ffffff"}
+    },
+
+    "map": {
+      "CSK":  "#f9cd05",
+      "MI":   "#1fa2ff",
+      "RCB":  "#d9202f",
+      "KKR":  "#8b5cf6",
+      "SRH":  "#ff7a1a",
+      "DC":   "#4a56e2",
+      "PBKS": "#ff5468",
+      "RR":   "#ff4fa3",
+      "GT":   "#c2a15a",
+      "LSG":  "#19c2c9"
     },
 
     "points_table": {
