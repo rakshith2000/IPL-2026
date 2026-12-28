@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, send_from_directory
 from flask_apscheduler import APScheduler
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
@@ -38,6 +38,13 @@ def create_app():
     app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'secret-key')
     app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///IPL.sqlite')
 
+    @app.route('/service-worker.js')
+    def service_worker():
+        response = send_from_directory(app.static_folder, 'sw.js')
+        response.headers['Service-Worker-Allowed'] = '/'
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
+
     app.jinja_env.filters['add_days'] = add_days
     app.jinja_env.filters['eval_str'] = eval_str
     app.jinja_env.filters['render_live_URL'] = render_live_URL
@@ -71,10 +78,20 @@ def create_app():
     from . import models
     from .main import refresh_qualification, update_toppers
     from .services.team_intelligence import refresh_team_intelligence
+    from .services.notifications import run_notification_monitor
 
     scheduler = APScheduler()
     scheduler.init_app(app)
     scheduler.start()
+
+    @scheduler.task('interval', id='notification_monitor_task',
+                    seconds=15, misfire_grace_time=30)
+    def notification_monitor_task():
+        with app.app_context():
+            try:
+                run_notification_monitor()
+            except Exception:
+                app.logger.exception('Scheduled notification monitor failed')
 
     @scheduler.task('interval', id='ping_task', seconds=600, misfire_grace_time=120)
     def ping():
