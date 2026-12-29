@@ -4,7 +4,10 @@ from flask import render_template, request
 
 from ..main import main
 from ..models import Pointstable, Fixture, Squad
-from ..config import full_name, champions, teams_data, teams_social, clr, ptclr, sqclr
+from ..config import (
+    full_name, champions, teams_data, teams_social, clr, ptclr, sqclr,
+    squad_foreground,
+)
 from ..utils.dates import tz, calculate_age
 from ..services.standings import getRanksForPT, getNextOpponents
 from ..services.player_stats import get_player_stats
@@ -73,6 +76,7 @@ def squad(team):
     finalsData = Fixture.query.filter(Fixture.Match_No == 'Final').first()
     return render_template('squad.html', team=team, sq=sq, fn=full_name, clr=clr, sqclr=sqclr,
                            td=teams_data, champions=champions, ages=ages, st=st,
+                           squad_foreground=squad_foreground,
                            social=teams_social.get(team, {}),
                            nxt=getNextOpponents([team]).get(team, '--'),
                            champion=finalsData.Win_T if finalsData else None)

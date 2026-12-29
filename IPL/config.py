@@ -51,3 +51,4 @@ clr = _colors['match']
 ptclr = _colors['points_table']
 map_clr = _colors['map']             # per team {c1, c2}: c1 fills the home state, c2 rings the pin
 sqclr = _colors['squad']
+squad_foreground = _colors['squad_foreground']

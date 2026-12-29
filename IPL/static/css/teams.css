@@ -451,9 +451,7 @@ body::-webkit-scrollbar-thumb {
   width: 118%;
   height: 118%;
   transform: translate(-50%, -50%);
-  background: var(--motif) center / contain no-repeat;
-  opacity: 0.12;
-  mix-blend-mode: screen;
+  background: var(--motif) center / cover no-repeat;
   pointer-events: none;
 }
 

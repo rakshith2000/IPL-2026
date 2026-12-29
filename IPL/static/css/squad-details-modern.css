@@ -183,61 +183,27 @@ body::-webkit-scrollbar-thumb {
   position: relative;
   min-height: 250px;
   padding: 22px 24px 20px;
-  background: radial-gradient(circle at 18% 12%, var(--stage-1) 0%, var(--stage-1) 16%, var(--stage-2) 92%);
+  background:
+    var(--hero-bg-desktop) center / cover no-repeat,
+    radial-gradient(circle at 18% 12%, var(--stage-1) 0%, var(--stage-1) 16%, var(--stage-2) 92%);
   overflow: hidden;
 }
 
-/* Brand colours run from near-black (GT) to high-key yellow (CSK), so the band
-   cannot be trusted as a text background. This scrim darkens the side the text
-   sits on and fades out over the cut-out, which keeps the team colour and gives
-   every hero the same contrast. Same trick as the squad page. */
-.pd-hero__art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(100deg,
-    rgba(4, 8, 16, 0.78) 0%,
-    rgba(4, 8, 16, 0.54) 44%,
-    rgba(4, 8, 16, 0.12) 72%,
-    rgba(4, 8, 16, 0) 100%);
-}
-
-.pd-hero__motif {
-  position: absolute;
-  right: -40px;
-  top: -70px;
-  width: 460px;
-  height: 460px;
-  background: var(--motif) center / contain no-repeat;
-  opacity: 0.1;
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-
-.pd-hero__word {
-  position: absolute;
-  right: 16px;
-  bottom: -22px;
-  z-index: 0;
-  font-family: 'Outfit', 'Inter', sans-serif;
-  font-size: clamp(3.4rem, 12vw, 8rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.07);
-  pointer-events: none;
-  user-select: none;
+.pd-hero__art--csk .pd-title {
+  color: #000;
+  text-shadow: none;
 }
 
 /* the player cut-out, faded into the right edge */
 .pd-hero__photo {
   position: absolute;
-  right: 18px;
+  left: 75%;
+  right: auto;
   bottom: 0;
   z-index: 1;
-  width: 300px;
+  width: clamp(210px, 26%, 340px);
   height: 100%;
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
@@ -248,10 +214,8 @@ body::-webkit-scrollbar-thumb {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: bottom right;
+  object-position: bottom center;
   filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.5));
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%);
-  mask-image: linear-gradient(90deg, transparent, #000 34%);
 }
 
 /* a missing cut-out falls back to the silhouette, which needs to sit smaller */
@@ -1073,7 +1037,14 @@ body::-webkit-scrollbar-thumb {
 }
 
 @media (max-width: 860px) {
-  .pd-hero__photo { width: 210px; opacity: 0.5; }
+  .pd-hero__art {
+    background-image:
+      var(--hero-bg-mobile),
+      radial-gradient(circle at 18% 12%, var(--stage-1) 0%, var(--stage-1) 16%, var(--stage-2) 92%);
+    background-size: 160% auto, cover;
+    background-position: center center;
+  }
+  .pd-hero__photo { left: auto; right: 18px; width: 210px; transform: none; opacity: 0.5; }
   .pd-hero__art { min-height: 220px; }
   .pd-hero__foot { flex-direction: column; align-items: stretch; }
   .pd-links { justify-content: space-between; }
@@ -1083,22 +1054,38 @@ body::-webkit-scrollbar-thumb {
 
 @media (max-width: 620px) {
   .pd-wrap { width: calc(100% - 20px); }
-  .pd-hero__art { padding: 18px 16px 16px; min-height: 0; }
-  /* The cut-out stops being a side element and becomes the top of the card, so
-     it is centred and given more room. object-position has to be re-centred
-     too: the desktop rule pins the artwork to the right edge of its box, and
-     moving the box alone leaves the image itself hard against that edge. */
-  .pd-hero__photo { position: relative; right: auto; width: 100%; height: 200px; margin-bottom: 12px; opacity: 1; }
+  .pd-hero__art {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 18px 16px;
+    min-height: 0;
+    background-size: cover;
+  }
+  .pd-hero__photo {
+    position: relative;
+    left: auto;
+    right: auto;
+    width: 100%;
+    height: clamp(100px, 36vw, 140px);
+    margin: 0;
+    transform: none;
+    opacity: 1;
+  }
   .pd-hero__photo img {
     right: 0;
     object-position: bottom center;
     -webkit-mask-image: none;
     mask-image: none;
   }
-  .pd-hero__photo img.is-fallback { right: 0; width: 100%; height: 68%; }
-  .pd-hero__word { font-size: 3.4rem; bottom: 45%; left: 17%}
-  .pd-crest { width: 64px; height: 64px; border-radius: 19px; }
-  .pd-crest img { width: 44px; height: 44px; }
+  .pd-crest,
+  .pd-eyebrow { display: none; }
+  .pd-hero__id { width: 100%; justify-content: center; }
+  .pd-names { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .pd-title { margin-top: 0; }
+  .pd-badges { justify-content: center; margin-top: 8px; }
   .pd-hero__foot { padding: 14px 16px; }
   .pd-bio { grid-template-columns: 1fr; gap: 7px; }
   .pd-pager__name { display: none; }
