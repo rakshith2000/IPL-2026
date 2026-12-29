@@ -230,11 +230,11 @@ body.llm-usage {
 .llm-header h1 {
   margin: 14px 0 6px;
   font-family: 'Outfit', 'Inter', sans-serif;
-  font-size: clamp(2.1rem, 6vw, 3.6rem);
+  font-size: clamp(1.9rem, 5.2vw, 3rem);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -.025em;
-  /*background: linear-gradient(100deg, #fff 12%, #4cc9f0 42%, #ffc247 88%);*/
+  background: linear-gradient(100deg, #ffffff 12%, #cfe4ff 45%, #ffc247 90%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -262,7 +262,17 @@ body.llm-usage {
   height: 7px;
   border-radius: 50%;
   background: #4cc9f0;
-  box-shadow: 0 0 12px rgba(76, 201, 240, .55);
+  box-shadow: 0 0 0 0 rgba(76, 201, 240, .7);
+  animation: llm-pulse 2s infinite;
+}
+
+@keyframes llm-pulse {
+  70% { box-shadow: 0 0 0 8px rgba(76, 201, 240, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(76, 201, 240, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .llm-eyebrow::before { animation: none; }
 }
 
 .llm-periods {
