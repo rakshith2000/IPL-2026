@@ -98,7 +98,7 @@
 {% macro crest_grad(abv, clr) -%}
     {%- set c = clr[abv] -%}
     {%- if abv == 'RCB' -%}--team-a: {{ c['c3'] }}; --team-b: {{ c['c1'] }};
-    {%- elif abv == 'PBKS' -%}--team-a: {{ c['c2'] }}; --team-b: {{ c['c1'] }};
+    {%- elif abv in ['PBKS', 'RR'] -%}--team-a: {{ c['c2'] }}; --team-b: {{ c['c1'] }};
     {%- elif abv == 'KKR' -%}--team-a: {{ c['c2'] }}; --team-b: {{ c['c3'] }};
     {%- elif abv in ['MI', 'GT'] -%}--team-a: {{ c['c3'] }}; --team-b: {{ c['c2'] }};
     {%- else -%}--team-a: {{ c['c1'] }}; --team-b: {{ c['c2'] }};

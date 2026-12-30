@@ -72,7 +72,7 @@
     var a, b;
     if (team === 'RCB') { a = c.c3; b = c.c1; }
     else if (team === 'GT' || team === 'MI') { a = c.c3; b = c.c2; }
-    else if (team === 'PBKS') { a = c.c2; b = c.c1; }
+    else if (team === 'PBKS' || team === 'RR') { a = c.c2; b = c.c1; }
     else if (team === 'KKR') { a = c.c2; b = c.c3; }
     else { a = c.c1; b = c.c2; }
     if (partnership && team === 'GT') { a = c.c2; b = c.c1; }

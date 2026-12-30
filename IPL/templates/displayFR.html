@@ -40,7 +40,7 @@
 {% macro grad(t) -%}
     {%- if t == 'RCB' -%}--c1: {{ clr[t]['c3'] }}; --c2: {{ clr[t]['c1'] }};
     {%- elif t in ['GT', 'MI'] -%}--c1: {{ clr[t]['c3'] }}; --c2: {{ clr[t]['c2'] }};
-    {%- elif t == 'PBKS' -%}--c1: {{ clr[t]['c2'] }}; --c2: {{ clr[t]['c1'] }};
+    {%- elif t in ['PBKS', 'RR'] -%}--c1: {{ clr[t]['c2'] }}; --c2: {{ clr[t]['c1'] }};
     {%- elif t == 'KKR' -%}--c1: {{ clr[t]['c2'] }}; --c2: {{ clr[t]['c3'] }};
     {%- else -%}--c1: {{ clr[t]['c1'] }}; --c2: {{ clr[t]['c2'] }};
     {%- endif -%}

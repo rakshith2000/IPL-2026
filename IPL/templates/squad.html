@@ -146,7 +146,8 @@
             --brand: {{ brand(team) }}; --motif: url('/static/images/headers/{{ team }}.png');
             --motif-b: url('/static/images/headers/{{ team }}-B.svg');
             --hero-bg-desktop: url('/static/images/headers/{{ team }}-F.webp');
-            --hero-bg-mobile: url('/static/images/headers/{{ team }}-B.svg');">
+            --hero-bg-mobile: url('/static/images/headers/{{ team }}-B.svg');
+            --hero-bg-phone: url('/static/images/headers/{{ team }}.svg');">
 
     {# ============================================================== hero #}
     <header class="sq-hero">
@@ -154,9 +155,7 @@
             <img class="sq-hero__squad" src="/static/images/team_players/{{ team }}.png" alt="" aria-hidden="true">
 
             <div class="sq-hero__id">
-                <span class="sq-crest">
-                    <img src="/static/images/squad_logos/{{ team }}.png" alt="{{ fn[team] }} crest">
-                </span>
+                <img class="sq-crest" src="/static/images/squad_logos/{{ team }}.svg" alt="{{ fn[team] }} crest">
 
                 <div class="sq-names">
                     <span class="sq-eyebrow">TATA IPL 2026 &middot; Squad</span>
@@ -172,9 +171,11 @@
                             <img src="/static/images/trophy.png" alt="">
                             {{ titles | length }} {{ 'Title' if titles | length == 1 else 'Titles' }}
                         </span>
-                        {% for y in titles | sort(reverse=true) %}
-                        <span class="sq-year {{ 'sq-year--latest' if y | int == latest }}">{{ y }}</span>
-                        {% endfor %}
+                        <div class="sq-honours__years">
+                            {% for y in titles | sort(reverse=true) %}
+                            <span class="sq-year {{ 'sq-year--latest' if y | int == latest }}">{{ y }}</span>
+                            {% endfor %}
+                        </div>
                         {% else %}
                         <span class="sq-honours__none">
                             <span class="material-icons-round">emoji_events</span>Still chasing a first title

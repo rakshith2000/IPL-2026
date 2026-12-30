@@ -195,7 +195,7 @@
     if (!c) return '--team-a: #2a3550; --team-b: #131c30;';
     var a, b;
     if (code === 'RCB') { a = c.c3; b = c.c1; }
-    else if (code === 'PBKS') { a = c.c2; b = c.c1; }
+    else if (code === 'PBKS' || code === 'RR') { a = c.c2; b = c.c1; }
     else if (code === 'KKR') { a = c.c2; b = c.c3; }
     else if (code === 'MI' || code === 'GT') { a = c.c3; b = c.c2; }
     else { a = c.c1; b = c.c2; }

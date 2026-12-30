@@ -20,7 +20,7 @@ def _crest_gradient(code):
         return '#444444', '#222222'
     if code == 'RCB':
         return c['c3'], c['c1']
-    if code == 'PBKS':
+    if code in ('PBKS', 'RR'):
         return c['c2'], c['c1']
     if code == 'KKR':
         return c['c2'], c['c3']

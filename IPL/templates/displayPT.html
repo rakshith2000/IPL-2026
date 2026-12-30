@@ -65,7 +65,7 @@
 
                     {#- crest gradient: per-team pick of the two strongest brand colours -#}
                     {% if abv in ['RCB'] %}{% set ca, cb = c['c3'], c['c1'] %}
-                    {% elif abv in ['PBKS'] %}{% set ca, cb = c['c2'], c['c1'] %}
+                    {% elif abv in ['PBKS', 'RR'] %}{% set ca, cb = c['c2'], c['c1'] %}
                     {% elif abv in ['KKR'] %}{% set ca, cb = c['c2'], c['c3'] %}
                     {% elif abv in ['MI', 'GT'] %}{% set ca, cb = c['c3'], c['c2'] %}
                     {% else %}{% set ca, cb = c['c1'], c['c2'] %}
@@ -136,7 +136,7 @@
         {% set c = clr[abv] %}
 
         {% if abv in ['RCB'] %}{% set ca, cb = c['c3'], c['c1'] %}
-        {% elif abv in ['PBKS'] %}{% set ca, cb = c['c2'], c['c1'] %}
+        {% elif abv in ['PBKS', 'RR'] %}{% set ca, cb = c['c2'], c['c1'] %}
         {% elif abv in ['KKR'] %}{% set ca, cb = c['c2'], c['c3'] %}
         {% elif abv in ['MI', 'GT'] %}{% set ca, cb = c['c3'], c['c2'] %}
         {% else %}{% set ca, cb = c['c1'], c['c2'] %}
