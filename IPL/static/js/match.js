@@ -94,6 +94,7 @@
   }
 
   var DEFAULT_PIC = '/static/images/Default.png';
+  var DEFAULT_MICRO_PIC = '/static/images/Default-MICRO.png';
 
   /* MICRO is the small headshot set; the full-size one is the fallback, then
      the shared silhouette. */
@@ -112,12 +113,12 @@
      silhouette from ever loading and left those as broken-image icons. */
   function playerPic(team, name, cls, micro) {
     var steps = micro !== false
-      ? [playerImg(team, name, false), DEFAULT_PIC]
-      : [DEFAULT_PIC];
-    var onerr = "this.onerror=null;this.src='" + DEFAULT_PIC +
-                "';this.classList.add('is-fallback');";
+      ? [playerImg(team, name, false), DEFAULT_MICRO_PIC, DEFAULT_PIC]
+        : [DEFAULT_PIC];
+    var onerr = "this.onerror=null;this.src='" + steps[steps.length - 1] + "';";
+
     for (var i = steps.length - 2; i >= 0; i--) {
-      onerr = 'this.onerror=function(){' + onerr + "};this.src='" + steps[i] + "';";
+        onerr = 'this.onerror=function(){' + onerr + "};this.src='" + steps[i] + "';";
     }
     return '<img class="' + (cls || '') + '" src="' + playerImg(team, name, micro !== false) + '" ' +
            'alt="' + esc(name) + '" loading="lazy" ' +

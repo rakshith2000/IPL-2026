@@ -194,6 +194,11 @@ body::-webkit-scrollbar-thumb {
   text-shadow: none;
 }
 
+.pd-hero__art--csk .pd-jersey {
+  color: #000;
+  text-shadow: none;
+}
+
 /* the player cut-out, faded into the right edge */
 .pd-hero__photo {
   position: absolute;
@@ -297,6 +302,15 @@ body::-webkit-scrollbar-thumb {
   gap: 6px;
   margin-top: 12px;
 }
+
+.pd-jersey {
+  color: var(--pd-ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pd-jersey--photo { display: none; }
 
 .pd-badge {
   display: inline-flex;
@@ -1032,6 +1046,16 @@ body::-webkit-scrollbar-thumb {
 }
 
 @media (max-width: 860px) {
+  .pd-jersey--badges { display: none; }
+  .pd-jersey--photo {
+    position: absolute;
+    left: 5%;
+    bottom: 75%;
+    z-index: 3;
+    display: block;
+    font-size: 20px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  }
   .pd-hero__art {
     background-image:
       var(--hero-bg-mobile),
@@ -1060,7 +1084,7 @@ body::-webkit-scrollbar-thumb {
     position: relative;
     left: auto;
     right: auto;
-    width: 100%;
+    width: clamp(170px, 24vw, 210px);
     height: clamp(170px, 24vw, 210px);
     transform: none;
     opacity: 1;
@@ -1095,7 +1119,7 @@ body::-webkit-scrollbar-thumb {
     position: relative;
     left: auto;
     right: auto;
-    width: 100%;
+    width: clamp(150px, 52vw, 210px);
     height: clamp(150px, 52vw, 210px);
     margin: 0;
     transform: none;

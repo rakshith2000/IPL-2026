@@ -708,6 +708,25 @@ body::-webkit-scrollbar-thumb {
   left: 13px;
 }
 
+.pl-jersey {
+  position: absolute;
+  left: 8px;
+  top: 34px;
+  z-index: 2;
+  min-width: 30px;
+  padding: 2px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 5px;
+  background: rgba(6, 11, 22, 0.55);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.pl-jersey--no-flag { top: 8px; }
+
 .pl-tags {
   position: absolute;
   right: 8px;

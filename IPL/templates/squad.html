@@ -72,7 +72,7 @@
             silhouette fallback the live pages use -#}
         <img src="/static/images/squads/{{ p.Team }}/{{ p.Name | replace(' ', '-') }}.png"
              alt="{{ p.Name }}" loading="lazy"
-             onerror="this.onerror=null;this.src='/static/images/Default.png';this.classList.add('is-fallback');">
+             onerror="this.onerror=null;this.src='/static/images/Default.png';">
         <svg aria-hidden="true" focusable="false" class="pl-photo__foreground"
              viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg"
              style="color: {{ squad_foreground.get(p.Team, '#ffffff') }};">
@@ -86,6 +86,9 @@
                  alt="{{ p.Nationality }}" loading="lazy"
                  onerror="this.onerror=null;this.parentNode.remove();">
         </span>
+        {% endif %}
+        {% if p.Jersey_No %}
+        <span class="pl-jersey{{ ' pl-jersey--no-flag' if not p.Nationality }}">{{ p.Jersey_No }}</span>
         {% endif %}
 
         <span class="pl-tags">

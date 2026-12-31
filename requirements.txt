@@ -3,6 +3,7 @@ Flask_Login
 flask_sqlalchemy
 Werkzeug
 requests
+resvg_py>=0.6.0,<0.7
 gunicorn
 pytz
 psycopg2
@@ -15,6 +16,7 @@ numpy
 selenium>=4.0.0
 webdriver-manager>=3.8.6
 bs4>=0.0.1
+Pillow>=10.0,<14
 fuzzywuzzy
 python-Levenshtein
 psycopg2-binary

@@ -49,6 +49,7 @@ class Fixture(db.Model):
 class Squad(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     Player_ID = db.Column(db.Integer)
+    Jersey_No = db.Column(db.String)
     Name = db.Column(db.String)
     Team = db.Column(db.String)
     Captain = db.Column(db.String)
@@ -60,7 +61,7 @@ class Squad(db.Model):
     Nationality = db.Column(db.String)
     DOB = db.Column(db.Date)
     Debut = db.Column(db.String)
-    URL_ID = db.Column(db.Integer)
+    URL_ID = db.Column(db.String)
     Player_URL = db.Column(db.String)
 
 class Toppers(db.Model):

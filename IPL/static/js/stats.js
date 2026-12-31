@@ -210,7 +210,8 @@
     return '/team-' + encodeURIComponent(code) + '/squad_details/' + encodeURIComponent(name);
   }
 
-  var FALLBACK = "this.onerror=null;this.src='/static/images/Default.png';this.classList.add('is-fallback');";
+  var FALLBACK = "this.onerror=null;this.src='/static/images/Default.png';";
+  /* this.classList.add('is-fallback'); */
 
   /* ======================================================= page elements */
 

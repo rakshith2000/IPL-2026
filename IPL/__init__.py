@@ -79,6 +79,8 @@ def create_app():
     from .main import refresh_qualification, update_toppers
     from .services.team_intelligence import refresh_team_intelligence
     from .services.notifications import run_notification_monitor
+    from .services.squad_sync import SquadSyncError, sync_squads
+    from click import ClickException
 
     scheduler = APScheduler()
     scheduler.init_app(app)
@@ -115,6 +117,22 @@ def create_app():
         with app.app_context():
             result = refresh_team_intelligence()
             print(f"Team research refreshed for {result['teams']} teams.")
+
+    @app.cli.command('sync-squad')
+    def sync_squad_command():
+        """Fetch current team rosters, player profiles, and photos."""
+        with app.app_context():
+            try:
+                result = sync_squads()
+            except SquadSyncError as error:
+                raise ClickException(str(error)) from error
+        if result['skipped']:
+            print("Squad sync skipped because another worker holds the lock.")
+        else:
+            print(
+                "Squad sync completed for {teams} teams and {players} players; "
+                "downloaded {images} images.".format(**result)
+            )
 
     with app.app_context():
         db.create_all()
@@ -156,5 +174,24 @@ def create_app():
                 )
             except Exception:
                 app.logger.exception("Scheduled team research refresh failed")
+
+    @scheduler.task(
+        'cron', id='squad_sync_task', hour=3, minute=30,
+        timezone='Asia/Kolkata', misfire_grace_time=3600,
+    )
+    def update_squad_task():
+        with app.app_context():
+            try:
+                result = sync_squads()
+            except SquadSyncError:
+                app.logger.exception("Scheduled squad sync failed")
+            else:
+                if result['skipped']:
+                    app.logger.info("Scheduled squad sync skipped; another worker holds the lock")
+                else:
+                    app.logger.info(
+                        "Scheduled squad sync completed for %s teams and %s players",
+                        result['teams'], result['players'],
+                    )
 
     return app

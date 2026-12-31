@@ -58,7 +58,10 @@
             <div class="pd-hero__photo">
                 <img src="/static/images/squads/{{ sq.Team }}/{{ sq.Name | replace(' ', '-') }}.png"
                      alt="{{ sq.Name }}" loading="eager"
-                     onerror="this.onerror=null;this.src='/static/images/Default.png';this.classList.add('is-fallback');">
+                     onerror="this.onerror=null;this.src='/static/images/Default.png';">
+                {% if sq.Jersey_No %}
+                <b class="pd-jersey pd-jersey--photo">{{ sq.Jersey_No }}</b>
+                {% endif %}
             </div>
 
             <div class="pd-hero__id">
@@ -76,6 +79,7 @@
                     </h1>
 
                     <div class="pd-badges">
+                        {% if sq.Jersey_No %}<b class="pd-jersey pd-jersey--badges">{{ sq.Jersey_No }}</b>{% endif %}
                         {% if sq.Nationality %}
                         <span class="pd-badge pd-badge--flag">
                             <img src="{{ url_for('static', filename='images/country_flags/' ~ sq.Nationality ~ '.png') }}"
