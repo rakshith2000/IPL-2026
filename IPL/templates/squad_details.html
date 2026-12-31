@@ -19,17 +19,11 @@
 {#  ------------------------------------------------------------------ data #}
 
 {% set parts = sq.Name.split(' ') %}
-{% set career = (stats or {}).get('Overall') or {} %}
-{% set bat = career.get('batting') %}
-{% set bowl = career.get('bowling') %}
+{% set career_tables = (stats or {}).get('careerTables') or {} %}
+{% set batting_rows = (career_tables.get('batting') or {}).get('rows') or [] %}
+{% set bowling_rows = (career_tables.get('bowling') or {}).get('rows') or [] %}
 {% set seasons = (stats or {}).get('years') or [] %}
-
-{#  A bowler's card should lead with wickets, a batter's with runs. Keepers read
-    as batters. Anything unrecognised falls back to the all-round set. #}
-{% set lead = {'Batter': 'bat', 'Wicket Keeper': 'bat', 'Bowler': 'bowl'}.get(sq.Role, 'all') %}
-
-{#  The feed sends every number as a string and uses '' for "did not apply", so
-    a tile is only worth showing when there is something in it. #}
+{% set played_for = (stats or {}).get('playedFor') or [] %}
 {% macro kpi(label, value, accent=false) %}
     {% set v = (value | string | trim) if value is not none else '' %}
     <div class="pd-kpi {{ 'pd-kpi--accent' if accent }}">
@@ -165,31 +159,29 @@
     </header>
 
     {# ========================================================= career KPIs #}
-    {% if bat or bowl %}
+    {% if stats and (stats.get('summaryCards') or played_for) and (batting_rows or bowling_rows or (sq.Debut and sq.Debut != '-')) %}
     <div class="pd-kpis" aria-label="IPL career totals">
         <div class="pd-kpis__tag">IPL<br>career</div>
-        {{ kpi('Matches', bat.Matches if bat else (bowl.Matches if bowl else none)) }}
-        {% if lead in ['bat', 'all'] and bat %}
-            {{ kpi('Runs', bat.Runs, accent=(lead == 'bat')) }}
-            {{ kpi('Average', bat.BattingAvg) }}
-            {{ kpi('Strike rate', bat.StrikeRate) }}
-            {{ kpi('Highest', bat.HighestScore) }}
-            {% if lead == 'bat' %}
-                {{ kpi('50s', bat.Fifties) }}
-                {{ kpi('100s', bat.Hundreds) }}
-            {% endif %}
-        {% endif %}
-        {% if lead in ['bowl', 'all'] and bowl %}
-            {{ kpi('Wickets', bowl.Wickets, accent=(lead == 'bowl')) }}
-            {{ kpi('Economy', bowl.Econ) }}
-            {% if lead == 'bowl' %}
-                {{ kpi('Average', bowl.Average) }}
-                {{ kpi('Best', bowl.BBM) }}
-                {{ kpi('4w', bowl.FourWkts) }}
-                {{ kpi('5w', bowl.FiveWkts) }}
-            {% else %}
-                {{ kpi('Best', bowl.BBM) }}
-            {% endif %}
+        {% for card in stats.get('summaryCards', []) %}
+            {{ kpi(card.get('label'), card.get('value'), accent=(loop.index == 2)) }}
+        {% endfor %}
+        {% if played_for %}
+        <div class="pd-kpi pd-kpi--teams" aria-label="Teams played">
+            <span class="pd-kpi__label">Teams played</span>
+            <div class="pd-kpi__teams">
+                {% for team in played_for %}
+                    {% set abbreviation = team.get('abbreviation') %}
+                    {% if abbreviation %}
+                    <span class="pd-kpi__team" title="{{ team.get('name', abbreviation) }}">
+                        <img src="{{ url_for('static', filename='images/squad_logos/' ~ abbreviation ~ '.png') }}"
+                             alt="" loading="lazy"
+                             onerror="this.onerror=null;this.src='/static/images/squad_logos/TBA.png';">
+                        <b>{{ abbreviation }}</b>
+                    </span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
         {% endif %}
     </div>
     {% endif %}
@@ -214,7 +206,7 @@
 
         {#  Capped players whose figures simply did not come back need different
             wording from genuinely uncapped ones — the squad sheet knows which. #}
-        <div id="pdPanes" data-capped="{{ 1 if sq.Debut and sq.Debut != '-' else 0 }}"></div>
+        <div class="pd-panes" id="pdPanes" data-capped="{{ 1 if sq.Debut and sq.Debut != '-' else 0 }}"></div>
 
         <noscript>
             <p class="pd-note">Season-by-season figures need JavaScript. The career

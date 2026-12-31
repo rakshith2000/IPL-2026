@@ -11,7 +11,7 @@ from ..config import (
 from ..utils.dates import tz, calculate_age
 from ..services.standings import getRanksForPT, getNextOpponents
 from ..services.player_stats import get_player_stats
-from ..services.player_stats_stub import stub_player_stats
+from ..services.player_stats_stub import stub_player_stats, stub_stats_payload
 from .. import db
 
 @main.route('/teams')
@@ -87,11 +87,13 @@ def squad_details(team, name):
     current_date = datetime.now(tz)
     current_date = current_date.replace(tzinfo=None)
     age = calculate_age(sq.DOB, current_date)
-    # ?stats=<fixture> (or STUB_PLAYER_STATS) serves canned data while the feed
-    # is down; falls through to the feed whenever neither is in play.
-    stats = stub_player_stats(request.args.get('stats'), sq.Role, sq.URL_ID)
-    if stats is None:
+    # ?stats=<fixture> (or STUB_PLAYER_STATS) serves canned data for layout
+    # testing; falls through to the API whenever neither is in play.
+    stub_stats = stub_player_stats(request.args.get('stats'), sq.Role, sq.URL_ID)
+    if stub_stats is None:
         stats = get_player_stats(sq.URL_ID)
+    else:
+        stats = stub_stats_payload(stub_stats, sq.Role)
 
     # Team-mates in the order the squad page lists them, so the prev/next arrows
     # walk the squad the same way the reader just saw it. Wraps at both ends.

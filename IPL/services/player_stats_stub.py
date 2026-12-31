@@ -2,18 +2,13 @@
 import random
 
 # ------------------------------------------------------------------ stats stand-in
-# The player-stats feed is unavailable, so squad_details has nothing to draw and
-# the page cannot be worked on. These fixtures stand in for it in exactly the
-# shape get_player_stats() returns: all nine pairings of the three roles with the
-# three career shapes the page has to cope with.
+# These fixtures retain the legacy shape internally and are adapted to the new
+# API response shape before reaching the profile page.
 #
 #   .../squad_details/MS%20Dhoni?stats=bowler-gaps      pick one explicitly
 #   STUB_PLAYER_STATS = True                            pick by the player's role
 #
-# With the flag off and no ?stats= in the URL nothing changes, so this can sit
-# here until the feed is back. Values are strings and years run newest-first,
-# because that is what the feed does and what the template reads
-# (stats['years'][-1] is the debut season).
+# Values are strings and years run newest-first, like the old feed.
 
 STUB_PLAYER_STATS = False
 
@@ -40,6 +35,14 @@ _STUB_ROLE_OF = {'Batter': 'batter', 'Wicket Keeper': 'batter',
 # abbreviation, so a fixture that changes team exercises that lookup.
 _STUB_TEAMS = ('Chennai Super Kings', 'Mumbai Indians', 'Rajasthan Royals',
                'Gujarat Titans', 'Punjab Kings', 'Delhi Capitals')
+_STUB_TEAM_ABBREVIATIONS = {
+    'Chennai Super Kings': 'CSK',
+    'Delhi Capitals': 'DC',
+    'Gujarat Titans': 'GT',
+    'Mumbai Indians': 'MI',
+    'Punjab Kings': 'PBKS',
+    'Rajasthan Royals': 'RR',
+}
 
 _STUB_BAT_SUM = ('Matches', 'Innings', 'NotOuts', 'Runs', 'Balls', 'Hundreds',
                  'Fifties', 'Fours', 'Sixes', 'Catches', 'Stumpings')
@@ -91,6 +94,7 @@ def _stub_bat_feed(s):
     outs = max(1, s['Innings'] - s['NotOuts'])
     return {'Year': s['Year'], 'Matches': str(s['Matches']), 'Innings': str(s['Innings']),
             'NotOuts': str(s['NotOuts']), 'Runs': str(s['Runs']),
+            'BallsFaced': str(s['Balls']),
             'HighestScore': f"{s['Best']}{'*' if s['BestNO'] else ''}",
             'BattingAvg': f"{s['Runs'] / outs:.2f}",
             'StrikeRate': f"{s['Runs'] * 100.0 / s['Balls']:.2f}",
@@ -122,8 +126,7 @@ def _stub_never_bowled(matches, team):
 def _build_stub(role, shape, seed):
     years = _STUB_SHAPES[shape]
     if not years:
-        # Exactly what get_player_stats() returns when the feed has no Batting
-        # list: the page has to fall back to "NO DATA AVAILABLE" off this.
+        # An empty legacy fixture for testing the uncapped-player state.
         return {'Overall': {'batting': None, 'bowling': None}, 'years': None}
 
     rng = random.Random(seed)
@@ -172,7 +175,7 @@ DUMMY_PLAYER_STATS = {
 
 
 def stub_player_stats(key=None, role=None, seed=0):
-    """Stand-in for get_player_stats() while the feed is down.
+    """Return a legacy-shaped fixture for the profile page.
 
     `key` is a ?stats= value such as "bowler-gaps". With no key, and only when
     STUB_PLAYER_STATS is on, a fixture is picked from the player's own role so
@@ -185,3 +188,125 @@ def stub_player_stats(key=None, role=None, seed=0):
         return None
     shape = ('all', 'gaps', 'none')[int(seed or 0) % 3]
     return DUMMY_PLAYER_STATS[f"{_STUB_ROLE_OF.get(role, 'batter')}-{shape}"]
+
+
+def _team_payload(row):
+    name = row.get('TeamName')
+    if not name:
+        return None
+    return {'name': name, 'abbreviation': _STUB_TEAM_ABBREVIATIONS.get(name)}
+
+
+def _batting_row(row):
+    return {
+        'season': row.get('Year') if row.get('Year') != 'Overall' else None,
+        'team': _team_payload(row),
+        'matches': row.get('Matches'),
+        'notOuts': row.get('NotOuts'),
+        'runs': row.get('Runs'),
+        'highScore': row.get('HighestScore'),
+        'average': row.get('BattingAvg'),
+        'ballsFaced': row.get('BallsFaced'),
+        'strikeRate': row.get('StrikeRate'),
+        'hundreds': row.get('Hundreds'),
+        'fifties': row.get('Fifties'),
+        'fours': row.get('Fours'),
+        'sixes': row.get('Sixes'),
+        'catches': row.get('Catches'),
+        'stumpings': row.get('Stumpings'),
+    }
+
+
+def _balls_from_overs(overs):
+    try:
+        whole_overs, balls = str(overs).split('.', 1)
+        return str(int(whole_overs) * 6 + int(balls[:1]))
+    except (TypeError, ValueError):
+        return None
+
+
+def _bowling_row(row):
+    return {
+        'season': row.get('Year') if row.get('Year') != 'Overall' else None,
+        'team': _team_payload(row),
+        'matches': row.get('Matches'),
+        'balls': _balls_from_overs(row.get('Overs')),
+        'runs': row.get('Runs'),
+        'wickets': row.get('Wickets'),
+        'bestBowling': row.get('BBM'),
+        'average': row.get('Average'),
+        'economy': row.get('Econ'),
+        'strikeRate': row.get('StrikeRate'),
+        'fourWickets': row.get('FourWkts'),
+        'fiveWickets': row.get('FiveWkts'),
+    }
+
+
+def stub_stats_payload(stats, role):
+    """Adapt a legacy stub fixture to the player-stats API response shape."""
+    career = stats.get('Overall') or {}
+    batting = career.get('batting')
+    bowling = career.get('bowling')
+    years = stats.get('years') or []
+
+    batting_rows = [
+        _batting_row(stats[year]['batting'])
+        for year in years
+        if stats.get(year) and stats[year].get('batting')
+    ]
+    bowling_rows = [
+        _bowling_row(stats[year]['bowling'])
+        for year in years
+        if stats.get(year) and stats[year].get('bowling')
+    ]
+    batting_career = _batting_row(batting) if batting else {}
+    bowling_career = _bowling_row(bowling) if bowling else {}
+    played_for = []
+    seen_teams = set()
+    for row in batting_rows:
+        team = row.get('team')
+        abbreviation = team and team.get('abbreviation')
+        if abbreviation and abbreviation not in seen_teams:
+            played_for.append(team)
+            seen_teams.add(abbreviation)
+
+    cards = []
+
+    def add_card(metric, label, value):
+        if value is not None:
+            cards.append({'metric': metric, 'label': label, 'value': str(value)})
+
+    if batting or bowling:
+        add_card('matches', 'Matches',
+                 (batting or {}).get('Matches') or (bowling or {}).get('Matches'))
+
+        if role == 'Bowler':
+            add_card('wickets', 'Total Wickets', (bowling or {}).get('Wickets'))
+            add_card('bowling-average', 'Bowling Average', (bowling or {}).get('Average'))
+            add_card('economy', 'Economy Rate', (bowling or {}).get('Econ'))
+            add_card('best-bowling-figures', 'Best Bowling Figures', (bowling or {}).get('BBM'))
+        elif role == 'Wicket Keeper':
+            add_card('catches', 'Catches', (batting or {}).get('Catches'))
+            add_card('stumpings', 'Stumpings', (batting or {}).get('Stumpings'))
+            add_card('runs', 'Runs', (batting or {}).get('Runs'))
+            add_card('strike-rate', 'Strike Rate', (batting or {}).get('StrikeRate'))
+        elif role == 'All Rounder':
+            add_card('runs', 'Total Runs', (batting or {}).get('Runs'))
+            add_card('wickets', 'Total Wickets', (bowling or {}).get('Wickets'))
+            add_card('strike-rate', 'Batting Strike Rate', (batting or {}).get('StrikeRate'))
+            add_card('economy', 'Bowling Economy', (bowling or {}).get('Econ'))
+        else:
+            add_card('runs', 'Total Runs', (batting or {}).get('Runs'))
+            add_card('batting-average', 'Batting Average', (batting or {}).get('BattingAvg'))
+            add_card('strike-rate', 'Strike Rate', (batting or {}).get('StrikeRate'))
+            add_card('high-score', 'Highest Score', (batting or {}).get('HighestScore'))
+
+    return {
+        'summaryCards': cards,
+        'playedFor': played_for,
+        'careerTables': {
+            'batting': {'rows': batting_rows, 'career': batting_career},
+            'bowling': {'rows': bowling_rows, 'career': bowling_career},
+        },
+        'years': years,
+    }

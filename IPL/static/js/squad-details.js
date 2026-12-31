@@ -1,7 +1,7 @@
 /* ==========================================================================
    IPL 2026 · Player profile — season-by-season stats
    Builds one pane per discipline from `statsData` (set by squad_details.html,
-   shaped by get_player_stats in main.py): a season trend chart, then the same
+   shaped by the player-stats service): a season trend chart, then the same
    numbers as a table on desktop and as a key/value card on phones.
 
    The season chips in the filter row scope everything below them — both
@@ -15,40 +15,39 @@
      `t` the long form for the header tooltip, and `kv` marks the handful that
      are worth a cell on the phone card. */
   var BATTING = [
-    { k: 'Matches',      l: 'Mat',  t: 'Matches',        kv: 1 },
-    { k: 'Innings',      l: 'Inns', t: 'Innings' },
-    { k: 'NotOuts',      l: 'NO',   t: 'Not outs' },
-    { k: 'Runs',         l: 'Runs', t: 'Runs scored',    kv: 1 },
-    { k: 'HighestScore', l: 'HS',   t: 'Highest score',  kv: 1 },
-    { k: 'BattingAvg',   l: 'Avg',  t: 'Batting average', kv: 1 },
-    { k: 'StrikeRate',   l: 'SR',   t: 'Strike rate',    kv: 1 },
-    { k: 'Hundreds',     l: '100s', t: 'Hundreds',       kv: 1 },
-    { k: 'Fifties',      l: '50s',  t: 'Fifties',        kv: 1 },
-    { k: 'Fours',        l: '4s',   t: 'Fours' },
-    { k: 'Sixes',        l: '6s',   t: 'Sixes' },
-    { k: 'Catches',      l: 'Ct',   t: 'Catches' },
-    { k: 'Stumpings',    l: 'St',   t: 'Stumpings' }
+    { k: 'matches',     l: 'Mat',  t: 'Matches',          kv: 1 },
+    { k: 'notOuts',     l: 'NO',   t: 'Not outs' },
+    { k: 'runs',        l: 'Runs', t: 'Runs scored',      kv: 1 },
+    { k: 'highScore',   l: 'HS',   t: 'Highest score',    kv: 1 },
+    { k: 'average',     l: 'Avg',  t: 'Batting average',  kv: 1 },
+    { k: 'ballsFaced',  l: 'BF',   t: 'Balls faced' },
+    { k: 'strikeRate',  l: 'SR',   t: 'Strike rate',      kv: 1 },
+    { k: 'hundreds',    l: '100s', t: 'Hundreds',         kv: 1 },
+    { k: 'fifties',     l: '50s',  t: 'Fifties',          kv: 1 },
+    { k: 'fours',       l: '4s',   t: 'Fours' },
+    { k: 'sixes',       l: '6s',   t: 'Sixes' },
+    { k: 'catches',     l: 'Ct',   t: 'Catches' },
+    { k: 'stumpings',   l: 'St',   t: 'Stumpings' }
   ];
 
   var BOWLING = [
-    { k: 'Matches',   l: 'Mat',   t: 'Matches',            kv: 1 },
-    { k: 'Innings',   l: 'Inns',  t: 'Innings bowled' },
-    { k: 'Overs',     l: 'Overs', t: 'Overs bowled',       kv: 1 },
-    { k: 'Runs',      l: 'Runs',  t: 'Runs conceded' },
-    { k: 'Wickets',   l: 'Wkts',  t: 'Wickets',            kv: 1 },
-    { k: 'BBM',       l: 'BBM',   t: 'Best bowling in a match', kv: 1 },
-    { k: 'Average',   l: 'Avg',   t: 'Bowling average',    kv: 1 },
-    { k: 'Econ',      l: 'Econ',  t: 'Economy rate',       kv: 1 },
-    { k: 'StrikeRate', l: 'SR',   t: 'Bowling strike rate', kv: 1 },
-    { k: 'FourWkts',  l: '4w',    t: 'Four-wicket hauls' },
-    { k: 'FiveWkts',  l: '5w',    t: 'Five-wicket hauls' }
+    { k: 'matches',      l: 'Mat',   t: 'Matches',                  kv: 1 },
+    { k: 'balls',        l: 'Balls', t: 'Balls bowled',             kv: 1 },
+    { k: 'runs',         l: 'Runs',  t: 'Runs conceded' },
+    { k: 'wickets',      l: 'Wkts',  t: 'Wickets',                  kv: 1 },
+    { k: 'bestBowling',  l: 'BBM',   t: 'Best bowling in a match',  kv: 1 },
+    { k: 'average',      l: 'Avg',   t: 'Bowling average',          kv: 1 },
+    { k: 'economy',      l: 'Econ',  t: 'Economy rate',             kv: 1 },
+    { k: 'strikeRate',   l: 'SR',    t: 'Bowling strike rate',      kv: 1 },
+    { k: 'fourWickets',  l: '4w',    t: 'Four-wicket hauls' },
+    { k: 'fiveWickets',  l: '5w',    t: 'Five-wicket hauls' }
   ];
 
   /* Each discipline plots the one measure it is actually judged on. Two
      measures of different scale never share an axis — they get a pane each. */
   var PANES = [
-    { key: 'batting', title: 'Batting', cols: BATTING, plot: 'Runs',    unit: 'runs' },
-    { key: 'bowling', title: 'Bowling', cols: BOWLING, plot: 'Wickets', unit: 'wickets' }
+    { key: 'batting', title: 'Batting &amp; Fielding', cols: BATTING, plot: 'runs', unit: 'runs' },
+    { key: 'bowling', title: 'Bowling', cols: BOWLING, plot: 'wickets', unit: 'wickets' }
   ];
 
   var TEAM_ABV = {
@@ -70,7 +69,27 @@
     });
   }
 
-  /* The feed sends '' for "does not apply" and '-' for "no value yet". */
+  var tables = stats && stats.careerTables || {};
+
+  function rowsFor(category) {
+    var table = tables[category];
+    return table && Array.isArray(table.rows) ? table.rows : [];
+  }
+
+  function careerRow(category) {
+    var table = tables[category];
+    return table && table.career || null;
+  }
+
+  function seasonRow(category, season) {
+    var rows = rowsFor(category);
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i].season) === String(season)) return rows[i];
+    }
+    return null;
+  }
+
+  /* The API sends '' for "does not apply" and '-' for "no value yet". */
   function val(row, key) {
     var v = row && row[key];
     v = v == null ? '' : String(v).trim();
@@ -84,24 +103,62 @@
     return m ? parseFloat(m[0]) : 0;
   }
 
-  /* Seasons the player actually has a row for, newest first, as the feed sends
-     them. 'Overall' is the career line and is handled separately. */
+  /* Seasons are shared by both panes and retain the API's newest-first order. */
   function seasonsWith(category) {
-    if (!stats || !Array.isArray(stats.years)) return [];
-    return stats.years.filter(function (y) { return stats[y] && stats[y][category]; });
+    return rowsFor(category).map(function (row) { return String(row.season); });
   }
 
   function anySeasons() {
-    if (!stats || !Array.isArray(stats.years)) return [];
-    return stats.years.filter(function (y) {
-      return stats[y] && (stats[y].batting || stats[y].bowling);
+    if (!stats) return [];
+    var seasons = Array.isArray(stats.years) ? stats.years.map(String) : [];
+    if (!seasons.length) {
+      seasons = rowsFor('batting').concat(rowsFor('bowling')).map(function (row) {
+        return String(row.season);
+      });
+    }
+    return seasons.filter(function (season, index) {
+      return seasons.indexOf(season) === index &&
+        (seasonRow('batting', season) || seasonRow('bowling', season));
     });
   }
 
   function teamTag(row) {
-    var full = row && row.TeamName;
+    var team = row && row.team;
+    var full = team && (team.abbreviation || team.name);
     if (!full) return '';
     return '<span class="pd-team">' + esc(TEAM_ABV[full] || full) + '</span>';
+  }
+
+  function teamLogoItem(team, className) {
+    var abbreviation = team && team.abbreviation;
+    if (!abbreviation) return '';
+    var name = team.name || abbreviation;
+    var logo = '/static/images/squad_logos/' + encodeURIComponent(abbreviation) + '.png';
+    return '<span class="' + className + '" title="' + esc(name) + '">' +
+             '<img src="' + esc(logo) + '" alt="" loading="lazy" ' +
+               'onerror="this.onerror=null;this.src=\'/static/images/squad_logos/TBA.png\';">' +
+             '<b>' + esc(abbreviation) + '</b>' +
+           '</span>';
+  }
+
+  function teamCell(selected) {
+    if (selected === 'Overall') return '';
+    var teams = [seasonRow('batting', selected), seasonRow('bowling', selected)]
+      .map(function (row) { return row && row.team; })
+      .filter(function (team, index, list) {
+        return team && list.findIndex(function (item) {
+          return item && item.abbreviation === team.abbreviation;
+        }) === index;
+      });
+    var items = teams.map(function (team) {
+      return teamLogoItem(team, 'pd-kv__team-item');
+    }).join('');
+    return '<div class="pd-kv__cell pd-kv__team-cell">' +
+             '<span class="pd-kv__team-label">' +
+               'Team' +
+             '</span>' +
+             '<div class="pd-kv__team-list">' + (items || '<span>—</span>') + '</div>' +
+           '</div>';
   }
 
   /* ------------------------------------------------------------ the chart */
@@ -113,7 +170,7 @@
   function chart(pane, years, selected) {
     if (years.length < 2) return '';     /* one column is a stat, not a chart */
 
-    var vals = years.map(function (y) { return num(stats[y][pane.key], pane.plot); });
+    var vals = years.map(function (y) { return num(seasonRow(pane.key, y), pane.plot); });
     var peak = Math.max.apply(null, vals);
     if (peak <= 0) return '';
     var best = vals.indexOf(peak);
@@ -164,7 +221,7 @@
     }).join('');
 
     function row(y, cls) {
-      var data = y === 'Overall' ? (stats.Overall || {})[pane.key] : stats[y][pane.key];
+      var data = y === 'Overall' ? careerRow(pane.key) : seasonRow(pane.key, y);
       if (!data) return '';
       var cells = pane.cols.map(function (c) { return '<td>' + esc(val(data, c.k)) + '</td>'; }).join('');
       return '<tr class="' + cls + '"><td><span class="pd-year">' +
@@ -184,17 +241,19 @@
      values are all here too. */
   function kv(pane, selected) {
     var data = selected === 'Overall'
-      ? (stats.Overall || {})[pane.key]
-      : (stats[selected] || {})[pane.key];
+      ? careerRow(pane.key)
+      : seasonRow(pane.key, selected);
+    var team = teamCell(selected);
     if (!data) {
-      return '<div class="pd-kv"><div class="pd-kv__grid"><div class="pd-kv__cell">' +
-             '<b>—</b><span>Did not ' + (pane.key === 'bowling' ? 'bowl' : 'bat') +
+      return '<div class="pd-kv"><div class="pd-kv__grid">' + team +
+             '<div class="pd-kv__cell"><b>—</b><span>Did not ' +
+             (pane.key === 'bowling' ? 'bowl' : 'bat') +
              ' in ' + esc(selected) + '</span></div></div></div>';
     }
     var cells = pane.cols.filter(function (c) { return c.kv; }).map(function (c) {
       return '<div class="pd-kv__cell"><b>' + esc(val(data, c.k)) + '</b><span>' + esc(c.t) + '</span></div>';
     }).join('');
-    return '<div class="pd-kv"><div class="pd-kv__grid">' + cells + '</div></div>';
+    return '<div class="pd-kv"><div class="pd-kv__grid">' + team + cells + '</div></div>';
   }
 
   /* --------------------------------------------------------------- render */
@@ -204,12 +263,9 @@
 
     PANES.forEach(function (pane) {
       var years = seasonsWith(pane.key);
-      var career = (stats.Overall || {})[pane.key];
+      var career = careerRow(pane.key);
       if (!years.length && !career) return;
-      /* The feed carries a zeroed career row for a discipline the player has
-         never taken part in — a batter who has never bowled. A pane of dashes
-         says nothing, so drop it unless there is at least one innings. */
-      if (!years.length && num(career, 'Innings') <= 0) return;
+      if (pane.key === 'bowling' && num(career, 'balls') <= 0) return;
 
       var sub = years.length
         ? '<span class="pd-pane__sub"><b>' + years.length + '</b> season' +
@@ -317,9 +373,11 @@
   /* ----------------------------------------------------------------- init */
 
   var years = anySeasons();
-  var career = stats && stats.Overall && (stats.Overall.batting || stats.Overall.bowling);
+  var battingCareer = careerRow('batting');
+  var bowlingCareer = careerRow('bowling');
+  var hasCareer = num(battingCareer, 'matches') > 0 || num(bowlingCareer, 'matches') > 0;
 
-  if (!years.length && !career) {
+  if (!years.length && !hasCareer) {
     panes.innerHTML = empty();
     return;
   }

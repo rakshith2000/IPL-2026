@@ -546,6 +546,35 @@ body::-webkit-scrollbar-thumb {
 .pd-kpi--accent { border-color: color-mix(in srgb, var(--brand) 45%, transparent); }
 .pd-kpi--accent b { color: var(--brand); }
 
+.pd-kpi--teams { flex: 2 1 190px; }
+.pd-kpi__label { margin-bottom: 4px; }
+.pd-kpi__teams,
+.pd-kv__team-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+.pd-kpi__team,
+.pd-kv__team-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.pd-kpi__team img,
+.pd-kv__team-item img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+.pd-kpi__team b,
+.pd-kv__team-item b {
+  font-size: 9px;
+  line-height: 1;
+}
+
 /* =============================================================== sections */
 
 .pd-sec { margin-bottom: 30px; }
@@ -1001,6 +1030,8 @@ body::-webkit-scrollbar-thumb {
   text-align: center;
 }
 
+.pd-kv__team-list { width: 100%; justify-content: center; }
+
 /* ============================================================ empty states */
 
 .pd-empty {
@@ -1068,6 +1099,7 @@ body::-webkit-scrollbar-thumb {
   .pd-hero__foot { flex-direction: column; align-items: stretch; }
   .pd-links { justify-content: space-between; }
   .pd-kpi { flex-basis: 78px; }
+  .pd-kpi--teams { flex-basis: 190px; }
   .pd-kpis__tag { flex: 1 1 100%; padding: 7px 12px; }
 }
 

@@ -12,7 +12,7 @@
       "suffix": "/ajax"
     },
     "stats": "https://ipl-stats-sports-mechanic.s3.ap-south-1.amazonaws.com/ipl/feeds/stats/",
-    "player_stats": "https://ipl-stats-sports-mechanic.s3.ap-south-1.amazonaws.com/ipl/feeds/stats/player/",
+    "player_stats": "https://www.iplt20.com/api/bff/cms/players/",
     "toppers": {
       "orange": "https://www.sportskeeda.com/go/ipl/orange-cap",
       "purple": "https://www.sportskeeda.com/go/ipl/purple-cap",

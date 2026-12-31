@@ -1,41 +1,60 @@
-"""One player's career record, from the IPL stats feed.
-
-`json` here is flask.json, as it was when this lived in main.py - keep it that
-way, the error handling below depends on which module the name comes from.
-"""
-import requests
-from flask import json
+"""One player's career record from the official IPL player-stats API."""
+import json
+import logging
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 from ..config import playerStatsURL
 
-def get_player_stats(URL_ID):
-    URL = playerStatsURL + f"{URL_ID}-playerstats.js"
-    try:
-        response = requests.get(URL, verify=False)
-        data = response.text
-        data = data.split('(', 1)[1].strip(');')
-        try:
-            data = json.loads(data)
-        except json.JSONDecodeError:
-            data = data.replace("'", '"')
-            data = json.loads(data)
-    except Exception as e:
-        print(f"Error fetching player stats for {URL_ID}: {e}")
-        return None
-    
-    stats = {'Overall': {}}
-    if data and isinstance(data['Batting'], list) and len(data['Batting']) > 0:
-        stats['Overall']['batting'] = data['Batting'][0]
-        stats['Overall']['bowling'] = data['Bowling'][0]
-        stats['years'] = [entry.get('Year') for entry in data['Batting'][1:]]
-    else:
-        stats['Overall']['batting'] = None
-        stats['Overall']['bowling'] = None
-        stats['years'] = None
+logger = logging.getLogger(__name__)
 
-    if stats['years'] is not None:
-        for year in stats['years']:
-            stats[year] = {}
-            stats[year]['batting'] = next((entry for entry in data['Batting'][1:] if entry.get('Year') == year), None)
-            stats[year]['bowling'] = next((entry for entry in data['Bowling'][1:] if entry.get('Year') == year), None)
-    return stats
+
+def get_player_stats(URL_ID):
+    query = urlencode({'timeline': 'career', 'channel': 'web'})
+    url = f"{playerStatsURL}{URL_ID}/stats?{query}"
+    request = Request(url, headers={'Accept': 'application/json'})
+    try:
+        with urlopen(request, timeout=15) as response:
+            if response.status != 200:
+                logger.error(
+                    "Player-stats API returned HTTP %s for %s",
+                    response.status,
+                    URL_ID,
+                )
+                return None
+            payload = json.loads(response.read().decode('utf-8'))
+    except HTTPError as exc:
+        logger.error("Player-stats API returned HTTP %s for %s", exc.code, URL_ID)
+        return None
+    except (URLError, TimeoutError, OSError) as exc:
+        logger.error("Error fetching player stats for %s: %s", URL_ID, exc)
+        return None
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        logger.error("Invalid JSON returned for player stats %s: %s", URL_ID, exc)
+        return None
+
+    if not isinstance(payload, dict) or str(payload.get('status')) != '200':
+        logger.error("Unexpected player-stats response for %s", URL_ID)
+        return None
+    if payload.get('error') not in (None, {}, ''):
+        logger.error("Player-stats API returned an error for %s: %s", URL_ID, payload['error'])
+        return None
+
+    data = payload.get('data')
+    if not isinstance(data, dict) or not isinstance(data.get('careerTables'), dict):
+        logger.error("Player-stats response has an invalid data shape for %s", URL_ID)
+        return None
+
+    data = dict(data)
+    timeline_filter = data.get('timelineFilter')
+    timeline_tags = (
+        timeline_filter.get('tags') or []
+        if isinstance(timeline_filter, dict)
+        else []
+    )
+    data['years'] = [
+        tag['name'] for tag in timeline_tags
+        if isinstance(tag, dict) and tag.get('slug') != 'career' and tag.get('name')
+    ]
+    return data

@@ -7,10 +7,41 @@ from collections import Counter
 
 from .. import db
 from ..models import Squad, Toppers
-from ..config import statsList, statsURL
+from ..config import SEASON_YEAR, statsList, statsURL
 from ..utils.formatting import serialize
 from .players import find_player
 from .player_stats import get_player_stats
+
+
+def _integer_or_none(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _potm_player_stats(stats):
+    """Extract this season's fields supported by the player-stats API."""
+    tables = (stats or {}).get('careerTables') or {}
+    batting_rows = (tables.get('batting') or {}).get('rows') or []
+    bowling_rows = (tables.get('bowling') or {}).get('rows') or []
+    batting = next(
+        (row for row in batting_rows if str(row.get('season')) == SEASON_YEAR),
+        {},
+    )
+    bowling = next(
+        (row for row in bowling_rows if str(row.get('season')) == SEASON_YEAR),
+        {},
+    )
+    return {
+        'matches': _integer_or_none(
+            batting.get('matches') if batting else bowling.get('matches')
+        ),
+        'innings': _integer_or_none(batting.get('innings')),
+        'runs': _integer_or_none(batting.get('runs')),
+        'wickets': _integer_or_none(bowling.get('wickets')),
+    }
+
 
 def update_potm():
     potms = (db.session.execute(text('SELECT "POTM" FROM Fixture WHERE "POTM" IS NOT NULL')).fetchall())
@@ -20,14 +51,13 @@ def update_potm():
     for potm in potms:
         sq = Squad.query.filter_by(Name=potm['name']).first()
         stats = get_player_stats(sq.URL_ID) if sq else None
-        if stats and stats['2026']:
-            potm['matches'] = int(stats['2026']['batting']['Matches']) if stats['2026']['batting']['Matches'] else 0
-            potm['innings'] = int(stats['2026']['batting']['Innings']) if stats['2026']['batting']['Innings'] else 0
-            potm['runs'] = int(stats['2026']['batting']['Runs']) if stats['2026']['batting']['Runs'] else 0
-            potm['wickets'] = int(stats['2026']['bowling']['Wickets']) if stats['2026']['bowling']['Wickets'] else 0
-
+        potm.update(_potm_player_stats(stats))
     try:
-        potms = sorted(potms, key=lambda x: (x['potm'], x['runs'], x['wickets']), reverse=True)
+        potms = sorted(
+            potms,
+            key=lambda x: (x['potm'], x['runs'] or 0, x['wickets'] or 0),
+            reverse=True,
+        )
     except Exception as e:
         print(f"Error while sorting the toppers for Most POTM: {e}")
     finally:
