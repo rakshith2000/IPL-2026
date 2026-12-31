@@ -130,15 +130,15 @@
 
     "social": {
       "CSK":  {"web": "https://www.chennaisuperkings.com",  "x": "https://x.com/ChennaiIPL",
-               "ig": "https://www.instagram.com/chennaiipl", "fb": "https://www.facebook.com/ChennaiIPL"},
+               "ig": "https://www.instagram.com/chennaiipl", "fb": "https://www.facebook.com/TheChennaiSuperKings/"},
       "DC":   {"web": "https://www.delhicapitals.in",       "x": "https://x.com/DelhiCapitals",
-               "ig": "https://www.instagram.com/delhicapitals", "fb": "https://www.facebook.com/DelhiCapitals"},
+               "ig": "https://www.instagram.com/delhicapitals", "fb": "https://www.facebook.com/DelhiCapitalsOfficial"},
       "GT":   {"web": "https://www.gujarattitansipl.com",   "x": "https://x.com/gujarat_titans",
-               "ig": "https://www.instagram.com/gujarat_titans", "fb": "https://www.facebook.com/GujaratTitans"},
+               "ig": "https://www.instagram.com/gujarat_titans", "fb": "https://www.facebook.com/GujaratTitansIPL/"},
       "KKR":  {"web": "https://www.kkr.in",                 "x": "https://x.com/KKRiders",
                "ig": "https://www.instagram.com/kkriders",  "fb": "https://www.facebook.com/KolkataKnightRiders"},
       "LSG":  {"web": "https://www.lucknowsupergiants.in",  "x": "https://x.com/LucknowIPL",
-               "ig": "https://www.instagram.com/lucknowsupergiants", "fb": "https://www.facebook.com/lucknowsupergiants"},
+               "ig": "https://www.instagram.com/lucknowsupergiants", "fb": "https://www.facebook.com/LucknowSuperGiantsIPLT20/"},
       "MI":   {"web": "https://www.mumbaiindians.com",      "x": "https://x.com/mipaltan",
                "ig": "https://www.instagram.com/mumbaiindians", "fb": "https://www.facebook.com/mumbaiindians"},
       "PBKS": {"web": "https://www.punjabkingsipl.in",      "x": "https://x.com/PunjabKingsIPL",
@@ -147,9 +147,9 @@
                "ig": "https://www.instagram.com/rajasthanroyals", "fb": "https://www.facebook.com/rajasthanroyals"},
       "RCB":  {"web": "https://www.royalchallengers.com",   "x": "https://x.com/RCBTweets",
                "ig": "https://www.instagram.com/royalchallengers.bengaluru",
-               "fb": "https://www.facebook.com/royalchallengers.bengaluru"},
+               "fb": "https://www.facebook.com/RoyalChallengersBangalore/"},
       "SRH":  {"web": "https://www.sunrisershyderabad.in",  "x": "https://x.com/SunRisers",
-               "ig": "https://www.instagram.com/sunrisershyd", "fb": "https://www.facebook.com/SunRisersHyderabad"}
+               "ig": "https://www.instagram.com/sunrisershyd/", "fb": "https://www.facebook.com/SunRisersHyderabad"}
     }
   },
 
