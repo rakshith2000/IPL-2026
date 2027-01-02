@@ -22,6 +22,40 @@ from ..services.results import (upMatchNormal, upMatchSuperOver, upMatchTied, up
                                 upMatchDLS, delMatchNormal, delMatchSuperOver, delMatchTied,
                                 delMatchAbandoned, delMatchDLS)
 from ..services.llm_usage import dashboard_data, usd_inr_rate
+from ..services.result_validation import (
+    ResultValidationError, parse_match_result,
+)
+
+def _legacy_match_type(form):
+    """Infer an exact result type for existing forms; the template should send one explicitly."""
+    match_type = (form.get('match_type') or '').strip().upper()
+    if match_type:
+        return match_type
+    status = form.get('match_status')
+    if status == 'completed':
+        try:
+            allocation = float(form.get('overs_per_side') or 20)
+        except (TypeError, ValueError):
+            allocation = 20
+        return 'NORMAL' if allocation == 20 else 'REDUCED_OVERS'
+    if status == 'interrupted_dls':
+        try:
+            allocation = float(form.get('overs_per_side') or 20)
+        except (TypeError, ValueError):
+            allocation = 20
+        return 'DLS' if allocation == 20 else 'REDUCED_OVERS_DLS'
+    if status == 'tied':
+        if form.get('superover_outcome') == 'not_completed':
+            return 'TIE_NO_SUPER_OVER'
+        rounds = 1
+        while 'so{}_runsA'.format(rounds + 1) in form:
+            rounds += 1
+        return 'MULTIPLE_SUPER_OVERS' if rounds > 1 else 'SUPER_OVER'
+    if status == 'abandoned':
+        if form.get('abandon_toss_status') == 'without_toss':
+            return 'NO_RESULT_WITHOUT_TOSS'
+        return 'NO_RESULT_AFTER_PLAY'
+    return ''
 
 def _overs_per_side(form):
     """How many overs each innings was entitled to: 20, or less if rain cut it.
@@ -109,49 +143,32 @@ def updatematch():
     
     # After: To update Match Result to Database
     if request.method == 'POST' and hint == 'after':
-        matchStatus = request.form.get('match_status')
-        if matchStatus == 'completed':
-            data = {}
-            overs = _overs_per_side(request.form)
-            data['team_A'] = {'runs': int(request.form['runsA']), 'overs': float(request.form['oversA']), 'wkts': int(request.form['wktsA']), 'maxOvers': overs}
-            data['team_B'] = {'runs': int(request.form['runsB']), 'overs': float(request.form['oversB']), 'wkts': int(request.form['wktsB']), 'maxOvers': overs}
-            data['match'] = request.form['match']
-            data['result'] = {'win_team': request.form['wt'], 'win_type': request.form['win_type'], 'win_by': request.form['win_by']}
+        form = request.form.copy()
+        form['match_type'] = _legacy_match_type(form)
+        match_no = str(form.get('match') or '')
+        fixture = Fixture.query.filter_by(Match_No=match_no).first()
+        if fixture is None:
+            flash('Invalid Match number to update', category='error')
+            return redirect(url_for('main.update', key=key))
+        if fixture.Win_T is not None:
+            flash('Result for Match {} already updated, delete to update it again'.format(match_no), category='warning')
+            return redirect(url_for('main.update', key=key))
+        try:
+            data = parse_match_result(form, fixture)
+        except ResultValidationError as error:
+            flash(str(error), category='error')
+            return redirect(url_for('main.update', key=key))
+
+        match_type = data['match_type']
+        if match_type in {'NORMAL', 'REDUCED_OVERS'}:
             upMatchNormal(data)
-        elif matchStatus == 'tied':
-            data = {}
-            overs = _overs_per_side(request.form)
-            data['team_A'] = {'runs': int(request.form['tied_runsA']), 'overs': float(request.form['tied_oversA']), 'wkts': int(request.form['tied_wktsA']), 'maxOvers': overs, 'SO': _super_overs(request.form, 'A')}
-            data['team_B'] = {'runs': int(request.form['tied_runsB']), 'overs': float(request.form['tied_oversB']), 'wkts': int(request.form['tied_wktsB']), 'maxOvers': overs, 'SO': _super_overs(request.form, 'B')}
-            # a rain-shortened chase that still finishes level is tied against the
-            # DLS par score, so the tied section can carry the revised figures too
-            if request.form.get('tied_dls') == 'yes':
-                data['team_A'].update(_revised(request.form, 'A'))
-                data['team_B'].update(_revised(request.form, 'B'))
-            data['match'] = request.form['match']
-            if request.form.get('superover_outcome') == 'not_completed':
-                # no super over was completed, so nobody won: a point each
-                data['reason'] = request.form.get('tied_reason', '')
-                upMatchTied(data)
-            else:
-                data['result'] = {'so_win_team': request.form['superover_winner'], 'so_win_type': request.form['superover_win_type'], 'so_win_by': request.form['superover_win_by']}
-                upMatchSuperOver(data)
-        elif matchStatus == 'abandoned':
-            data = {}
-            data['match'] = request.form['match']
-            data['toss_status'] = request.form['abandon_toss_status']
-            data['reason'] = request.form['abandon_reason']
-            if data['toss_status'] == 'with_toss':
-                data['team_A'] = {'runs': int(request.form['abandon_runsA']), 'overs': float(request.form['abandon_oversA']), 'wkts': int(request.form['abandon_wktsA'])}
-                data['team_B'] = {'runs': int(request.form['abandon_runsB']), 'overs': float(request.form['abandon_oversB']), 'wkts': int(request.form['abandon_wktsB'])}
+        elif match_type in {'SUPER_OVER', 'MULTIPLE_SUPER_OVERS'}:
+            upMatchSuperOver(data)
+        elif match_type in {'TIE_NO_SUPER_OVER', 'ABANDONED_DURING_SUPER_OVER'}:
+            upMatchTied(data)
+        elif match_type in {'NO_RESULT_WITHOUT_TOSS', 'NO_RESULT_AFTER_TOSS', 'NO_RESULT_AFTER_PLAY'}:
             upMatchAbandoned(data)
-        elif matchStatus == 'interrupted_dls':
-            data = {}
-            data['team_A'] = {'runs': int(request.form['runsA']), 'overs': float(request.form['oversA']), 'wkts': int(request.form['wktsA']), 'runsDLS': int(request.form['dls_runsA']), 'oversDLS': float(request.form['dls_oversA']), 'revTarget': int(request.form['dls_target']), 'revOvers': float(request.form['dls_overs'])}
-            data['team_B'] = {'runs': int(request.form['runsB']), 'overs': float(request.form['oversB']), 'wkts': int(request.form['wktsB']), 'runsDLS': int(request.form['dls_runsB']), 'oversDLS': float(request.form['dls_oversB']), 'revTarget': int(request.form['dls_target']), 'revOvers': float(request.form['dls_overs'])}
-            data['dls_reason'] = request.form['dls_reason']
-            data['match'] = request.form['match']
-            data['result'] = {'win_team': request.form['wt'], 'win_type': request.form['win_type'], 'win_by': request.form['win_by'], 'dls_target': int(request.form['dls_target']), 'dls_overs': float(request.form['dls_overs'])}
+        elif match_type in {'DLS', 'REDUCED_OVERS_DLS'}:
             upMatchDLS(data)
 
         update_rank_for_fixture(data['match'])
@@ -184,18 +201,23 @@ def deletematch():
         result = db.session.execute(text('SELECT "Result" FROM fixture WHERE "Match_No" = :match_no'),{'match_no': dmatch}).fetchall()
         res = result[0][0]
         data = {'match': dmatch}
-        # Keyword order matters. "Match tied" comes first because the reason an
-        # admin gives for an unfinished super over usually names it, and a tie
-        # must not be unwound as a super-over win. "Super over" comes before
-        # "DLS" for the same reason in reverse: a super over bowled after a
-        # rain-revised chase names both, and it is the super-over result.
-        if "Match tied" in res:
+        fixture = Fixture.query.filter_by(Match_No=str(dmatch)).first()
+        match_type = getattr(fixture, 'Match_Type', None)
+
+        # Stored match type is authoritative. Keyword checks remain only as a
+        # migration fallback for fixtures created before Match_Type existed.
+        if match_type in {'TIE_NO_SUPER_OVER', 'ABANDONED_DURING_SUPER_OVER'} or (
+                not match_type and "Match tied" in res):
             delMatchTied(data)
-        elif "Super over" in res:
+        elif match_type in {'SUPER_OVER', 'MULTIPLE_SUPER_OVERS'} or (
+                not match_type and "Super over" in res):
             delMatchSuperOver(data)
-        elif "Match abandoned" in res:
+        elif match_type in {'NO_RESULT_WITHOUT_TOSS', 'NO_RESULT_AFTER_TOSS',
+                            'NO_RESULT_AFTER_PLAY'} or (
+                not match_type and "Match abandoned" in res):
             delMatchAbandoned(data)
-        elif "DLS" in res:
+        elif match_type in {'DLS', 'REDUCED_OVERS_DLS'} or (
+                not match_type and "DLS" in res):
             delMatchDLS(data)
         else:
             delMatchNormal(data)

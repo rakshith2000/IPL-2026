@@ -2,6 +2,7 @@
 import re
 import unicodedata
 from collections import defaultdict
+from collections.abc import Mapping
 
 from fuzzywuzzy import fuzz
 
@@ -226,10 +227,39 @@ def _shortlist(q, parsed, pool):
 _SQUAD_INDEX = {}
 
 
+def _player_row_values(row):
+    """Normalize ORM, SQL row, and legacy tuple inputs to the matcher layout."""
+    mapping = getattr(row, '_mapping', None)
+    if mapping is None and isinstance(row, Mapping):
+        mapping = row
+    if mapping is not None and 'Name' in mapping and 'Team' in mapping:
+        return (
+            mapping.get('id'),
+            mapping.get('Player_ID'),
+            mapping.get('Name'),
+            mapping.get('Team'),
+            mapping.get('Captain'),
+            mapping.get('Keeper'),
+            mapping.get('Overseas'),
+        )
+    if all(hasattr(row, field) for field in ('Name', 'Team')):
+        return (
+            getattr(row, 'id', None),
+            getattr(row, 'Player_ID', None),
+            row.Name,
+            row.Team,
+            getattr(row, 'Captain', None),
+            getattr(row, 'Keeper', None),
+            getattr(row, 'Overseas', None),
+        )
+    return row
+
+
 def _squad_index(player_data):
     """Parse the squad once and reuse it; every page re-reads the same rows."""
-    names = tuple(p[2] for p in player_data)
-    teams = tuple(p[3] for p in player_data)
+    rows = [_player_row_values(p) for p in player_data]
+    names = tuple(p[2] for p in rows)
+    teams = tuple(p[3] for p in rows)
     cached = _SQUAD_INDEX.get((names, teams))
     if cached is not None:
         return cached
@@ -240,7 +270,7 @@ def _squad_index(player_data):
         if t:
             by_team[str(t).strip().upper()].append(i)
 
-    index = {'rows': list(player_data), 'parsed': parsed, 'by_team': dict(by_team)}
+    index = {'rows': rows, 'parsed': parsed, 'by_team': dict(by_team)}
     if len(_SQUAD_INDEX) > 3:        # the squad changes rarely; a tiny cache is plenty
         _SQUAD_INDEX.clear()
     _SQUAD_INDEX[(names, teams)] = index

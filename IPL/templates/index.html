@@ -18,9 +18,8 @@
 
 {#  ------------------------------------------------------------------ data #}
 
-{#  Season Toppers, as data. Each entry says where to read the headline number
-    and the five supporting stats out of the feed's row, so one loop renders
-    every award instead of nine near-identical blocks.
+{#  Season Toppers, as data. Each entry reads normalized fields from the
+    category row so source API field names stay isolated in the stats adapter.
       stats : [visible label, [field, ...]]  — several fields print as "a / b"
       acc   : the card's accent colour, which also tints its tab and dot #}
 {% set TOPPERS = [
@@ -36,11 +35,11 @@
      'stats': [['M', ['Matches']], ['Avg', ['BowlingAverage']], ['Econ', ['EconomyRate']],
                ['4W/5W', ['FourWickets', 'FiveWickets']], ['BBI', ['BBIW']]]},
 
-    {'cat': 'Best Strike Rate', 'title': 'Super Striker', 'icon': 'bolt', 'acc': '#22d3ee',
+    {'cat': 'Highest Strike Rate', 'title': 'Super Striker', 'icon': 'bolt', 'acc': '#22d3ee',
      'name': 'StrikerName', 'code': 'TeamCode', 'val': 'StrikeRate', 'unit': 'SR',
-     'href': '/battingstats?option=Best%20Strike%20Rate',
+     'href': '/battingstats?option=Highest%20Strike%20Rate',
      'stats': [['M', ['Matches']], ['Avg', ['BattingAverage']], ['HS', ['HighestScore']],
-               ['Runs', ['TotalRuns']], ['50s/100s', ['FiftyPlusRuns', 'Centuries']]]},
+               ['Runs', ['TotalRuns']]]},
 
     {'cat': 'Most Sixes', 'title': 'Super Sixes', 'icon': 'rocket_launch', 'acc': '#4f8cff',
      'name': 'StrikerName', 'code': 'TeamCode', 'val': 'Sixes', 'unit': 'Sixes',
@@ -48,11 +47,10 @@
      'stats': [['M', ['Matches']], ['Avg', ['BattingAverage']], ['HS', ['HighestScore']],
                ['SR', ['StrikeRate']], ['50s/100s', ['FiftyPlusRuns', 'Centuries']]]},
 
-    {'cat': 'Highest Scores', 'title': 'Highest Score', 'icon': 'trending_up', 'acc': '#ffc247',
-     'name': 'StrikerName', 'code': 'TeamCode', 'val': 'TotalRuns', 'unit': 'HS',
-     'href': '/battingstats?option=Highest%20Scores',
-     'stats': [['BF', ['Balls']], ['SR', ['StrikeRate']], ['4s', ['Fours']],
-               ['6s', ['Sixes']], ['VS', ['AgaintsTeamCode']]]},
+    {'cat': 'Highest Score', 'title': 'Highest Score', 'icon': 'trending_up', 'acc': '#ffc247',
+     'name': 'StrikerName', 'code': 'TeamCode', 'val': 'HighestScore', 'unit': 'HS',
+     'href': '/battingstats?option=Highest%20Score',
+     'stats': [['Runs', ['TotalRuns']], ['Avg', ['BattingAverage']], ['SR', ['StrikeRate']]]},
 
     {'cat': 'Most Dot Balls', 'title': 'Green Dot Balls', 'icon': 'radio_button_unchecked', 'acc': '#2ee27a',
      'name': 'BowlerName', 'code': 'TeamCode', 'val': 'DotBallsBowled', 'unit': 'Dots',
@@ -63,14 +61,18 @@
     {'cat': 'Best Bowling Figures', 'title': 'Best Bowling', 'icon': 'local_fire_department', 'acc': '#f43f5e',
      'name': 'BowlerName', 'code': 'TeamCode', 'val': 'BBIW', 'unit': 'BBI',
      'href': '/bowlingstats?option=Best%20Bowling%20Figures',
-     'stats': [['Wkts', ['InningsWickets']], ['Ov', ['OversBowled']], ['Runs', ['InningsRuns']],
-               ['SR', ['StrikeRate']], ['VS', ['AgaintsTeamCode']]]},
+     'stats': [['M', ['Matches']], ['Wkts', ['Wickets']], ['Avg', ['BowlingAverage']],
+               ['Econ', ['EconomyRate']]]},
 
-    {'cat': 'Most Valuable Players', 'title': 'MVP', 'icon': 'workspace_premium', 'acc': '#ff5cf0',
+    {'cat': 'Most Catches', 'title': 'Most Catches', 'icon': 'sports_handball', 'acc': '#2ee27a',
+     'name': 'PlayerName', 'code': 'TeamCode', 'val': 'Catches', 'unit': 'Ct',
+     'href': '/fieldingstats?option=Most%20Catches',
+     'stats': [['M', ['Matches']]]},
+
+    {'cat': 'Most Valuable Player', 'title': 'MVP', 'icon': 'workspace_premium', 'acc': '#ff5cf0',
      'name': 'PlayerName', 'code': 'TeamCode', 'val': 'IndexValue', 'unit': 'Pts',
-     'href': '/awards?option=Most%20Valuable%20Players',
-     'stats': [['M', ['Matches']], ['Wkts', ['Wickets']], ['Dots', ['DotBalls']],
-               ['4s/6s', ['Fours', 'Sixes']], ['Ct/St', ['caught', 'Stumping']]]},
+     'href': '/awards?option=Most%20Valuable%20Player',
+     'stats': [['M', ['Matches']], ['Wkts', ['Wickets']], ['Ct', ['caught']]]},
 
     {'cat': 'Fair Play Award', 'title': 'Fair Play', 'icon': 'handshake', 'acc': '#e0b341',
      'name': 'TeamFullName', 'code': 'TeamName', 'val': 'Points', 'unit': 'Pts', 'team': true,
@@ -503,6 +505,49 @@
         {% else %}
         <div class="hm-records__empty">Season records will appear here after matches are played.</div>
         {% endif %}
+
+        {% set unbeaten_count = season_teams | selectattr('unbeaten') | list | length %}
+        {% set yet_to_win_count = season_teams | selectattr('yet_to_win') | list | length %}
+        <div class="hm-team-status">
+            <article class="hm-team-status__panel hm-team-status__panel--unbeaten">
+                <div class="hm-team-status__head">
+                    <span class="material-icons-round" aria-hidden="true">workspace_premium</span>
+                    <div>
+                        <h3>Unbeaten Teams</h3>
+                        <p>No losses in matches played · {{ unbeaten_count }} of {{ season_teams | length }}</p>
+                    </div>
+                </div>
+                <div class="hm-team-status__teams" aria-label="Teams in A to Z order">
+                    {% for team in season_teams %}
+                    <div class="hm-team-status__team{{ ' is-highlighted' if team.unbeaten else ' is-dimmed' }}"
+                         title="{{ team.name }}{% if team.unbeaten %} · unbeaten{% endif %}">
+                        <img src="{{ url_for('static', filename='images/squad_logos/' ~ team.code ~ '.png') }}"
+                             alt="{{ team.name }} logo" loading="lazy">
+                        <span>{{ team.code }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+            <article class="hm-team-status__panel hm-team-status__panel--winless">
+                <div class="hm-team-status__head">
+                    <span class="material-icons-round" aria-hidden="true">sports_cricket</span>
+                    <div>
+                        <h3>Yet to Win a Match</h3>
+                        <p>Played, but no wins yet · {{ yet_to_win_count }} of {{ season_teams | length }}</p>
+                    </div>
+                </div>
+                <div class="hm-team-status__teams" aria-label="Teams in A to Z order">
+                    {% for team in season_teams %}
+                    <div class="hm-team-status__team{{ ' is-dimmed' if team.yet_to_win }}"
+                         title="{{ team.name }}{% if team.yet_to_win %} · yet to win{% endif %}">
+                        <img src="{{ url_for('static', filename='images/squad_logos/' ~ team.code ~ '.png') }}"
+                             alt="{{ team.name }} logo" loading="lazy">
+                        <span>{{ team.code }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+        </div>
     </section>
 
     {# ============================================================ india map #}
@@ -617,6 +662,11 @@
             <div class="hm-sec__id">
                 <span class="hm-sec__eyebrow">Who is leading the charts</span>
                 <h2 class="hm-sec__title" id="hmToppers">Season Toppers</h2>
+                {% if toppers_is_fallback %}
+                <p class="hm-tp__season-note">
+                    Showing {{ toppers_season }} season stats; {{ toppers_target_season }} season stats are not available yet.
+                </p>
+                {% endif %}
             </div>
             <a class="hm-sec__more" href="{{ url_for('main.battingstats') }}">
                 All stats<span class="material-icons-round">arrow_forward</span>

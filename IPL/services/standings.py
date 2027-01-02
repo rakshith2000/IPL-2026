@@ -2,7 +2,28 @@
 from sqlalchemy.sql import text
 
 from .. import db
+from ..config import full_name
 from ..models import Pointstable, Fixture
+
+def getSeasonTeamStatus(pt_rows):
+    """Return teams alphabetically with their current-season unbeaten status."""
+    standings = {row.team_name: row for row in pt_rows}
+    teams = []
+    for code, name in sorted(full_name.items(), key=lambda item: item[1].casefold()):
+        if code == 'TBA':
+            continue
+        row = standings.get(code)
+        played = getattr(row, 'P', 0) or 0
+        won = getattr(row, 'W', 0) or 0
+        lost = getattr(row, 'L', 0) or 0
+        teams.append({
+            'code': code,
+            'name': name,
+            'played': played,
+            'unbeaten': played > 0 and lost == 0,
+            'yet_to_win': played > 0 and won == 0,
+        })
+    return teams
 
 def update_rank_for_fixture(match):
     dataPT = Pointstable.query.order_by(Pointstable.Points.desc(),Pointstable.W.desc(),Pointstable.NRR.desc(),Pointstable.id.asc()).all()

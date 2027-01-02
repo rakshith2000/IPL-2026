@@ -197,7 +197,12 @@ body {
       {% set TA, TB, TA_S, TB_S = i[3], i[4], i[5], i[6] %}
       {% endif %}
     {% else %}
-      {% if i[7] == i[3] and i[8] == "runs" %}
+      {% set regulation_first = i[13].get('regulation_batting_first') if i[13] is mapping else none %}
+      {% if regulation_first == i[3] %}
+      {% set TA, TB, TA_S, TB_S = i[3], i[4], i[5], i[6] %}
+      {% elif regulation_first == i[4] %}
+      {% set TA, TB, TA_S, TB_S = i[4], i[3], i[6], i[5] %}
+      {% elif i[7] == i[3] and i[8] == "runs" %}
       {% set TA, TB, TA_S, TB_S = i[4], i[3], i[6], i[5] %}
       {% elif i[7] == i[3] and i[8] == "wickets" %}
       {% set TA, TB, TA_S, TB_S = i[3], i[4], i[5], i[6] %}
@@ -276,6 +281,8 @@ body {
       <!-- Result -->
        <a href="{{ url_for('main.FRScore', match=i[0], source='liveMatches') }}" class="plain-link">
       {% if i[7] == "NA" %}
+      <div class="result">{{ i[10] }}</div>
+      {% elif decided_by_so %}
       <div class="result">{{ i[10] }}</div>
       {% else %}
       <div class="result"><span class="team-name" full="{{ fn[i[7]] }}" short="{{ i[7] }}">{{ fn[i[7]] }}</span> {{ i[10] if '1' not in i[10].split(' ') else (i[10].replace('runs', 'run') if 'runs' in i[10] else i[10].replace('wickets', 'wicket')) }}</div>

@@ -79,10 +79,14 @@
 {% set res = FR.Result or '' %}
 {# Same order main.deletematch() tests in: a tie the super over could not settle
    names the super over in its reason, so it has to be claimed first. #}
-{% set res_tied = res.startswith('Match tied') %}
-{% set res_superover = 'Super over' in res and not res_tied %}
-{% set res_abandoned = 'Match abandoned' in res and not res_tied %}
-{% set res_dls = 'DLS' in res and not (res_tied or res_superover) %}
+{% set res_tied = FR.Match_Type in ['TIE_NO_SUPER_OVER', 'ABANDONED_DURING_SUPER_OVER']
+                   or (not FR.Match_Type and res.startswith('Match tied')) %}
+{% set res_superover = FR.Match_Type in ['SUPER_OVER', 'MULTIPLE_SUPER_OVERS']
+                       or (not FR.Match_Type and 'Super over' in res and not res_tied) %}
+{% set res_abandoned = FR.Match_Type in ['NO_RESULT_WITHOUT_TOSS', 'NO_RESULT_AFTER_TOSS', 'NO_RESULT_AFTER_PLAY']
+                       or (not FR.Match_Type and 'Match abandoned' in res and not res_tied) %}
+{% set res_dls = FR.Match_Type in ['DLS', 'REDUCED_OVERS_DLS']
+                 or (not FR.Match_Type and 'DLS' in res and not (res_tied or res_superover)) %}
 {% set res_normal = not (res_tied or res_superover or res_abandoned or res_dls) %}
 
 {# POTM is a JSON column: {'name': ..., 'team': ...}. Guard against legacy rows. #}
@@ -141,6 +145,11 @@
             {% elif res_normal and FR.Result %}
             <span class="um-chip">
                 <span class="material-icons-round">check_circle</span>Completed in normal play
+            </span>
+            {% endif %}
+            {% if FR.Match_Type %}
+            <span class="um-chip">
+                <span class="material-icons-round">category</span>{{ FR.Match_Type | replace('_', ' ') }}
             </span>
             {% endif %}
 

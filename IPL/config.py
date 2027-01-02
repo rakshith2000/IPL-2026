@@ -28,7 +28,7 @@ pofs = CONFIG['playoffs']
 
 liveURL_Prefix = _urls['live']['prefix']
 liveURL_Suffix = _urls['live']['suffix']
-statsURL = _urls['stats']
+seasonStatsURL = _urls['season_stats']
 playerStatsURL = _urls['player_stats']
 tp_urls = _urls['toppers']
 

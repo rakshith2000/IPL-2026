@@ -1,12 +1,12 @@
 {#  ==========================================================================
-    The stats page shell — shared by battingStat.html, bowlingStat.html and
-    awards.html so the three leaderboards cannot drift apart.
+    The stats page shell — shared by all leaderboard pages so they cannot
+    drift apart.
 
     Everything inside the card is rendered by static/js/stats.js from
     /api/stats; the markup here is the frame, the default labels (which the
     script overwrites once it knows the category) and the page's identity.
 
-    `page`  : 'batting' | 'bowling' | 'awards' — picks the category list in JS
+    `page`  : 'batting' | 'bowling' | 'fielding' | 'awards' — picks the category list in JS
     `lead`  : the category shown first, so the heading is right before JS runs
     `blurb` : its one-line description
     `clr`   : the brand-colour triples, handed to JS for the crest gradients
@@ -17,6 +17,7 @@
 {% set TABS = [
     ('batting', 'Batting', 'sports_cricket', url_for('main.battingstats')),
     ('bowling', 'Bowling', 'sports_baseball', url_for('main.bowlingstats')),
+    ('fielding', 'Fielding', 'sports_handball', url_for('main.fieldingstats')),
     ('awards',  'Awards',  'workspace_premium', url_for('main.awards'))
 ] %}
 
@@ -27,6 +28,7 @@
         <span class="st-hero__eyebrow">TATA IPL 2026 &middot; {{ page | capitalize }} Stats</span>
         <h1 class="st-hero__title" id="stTitle">{{ lead }}</h1>
         <p class="st-hero__sub" id="stSub">{{ blurb }}</p>
+        <p class="st-season-banner" id="stSeasonBanner" role="status" hidden></p>
 
         <nav class="st-tabs" aria-label="Stats sections">
             {% for key, label, icon, href in TABS %}
@@ -45,7 +47,7 @@
             <summary class="st-dd__btn" aria-label="Choose a leaderboard">
                 <span class="st-dd__icon">
                     <span class="material-icons-round">
-                        {{- 'sports_cricket' if page == 'batting' else ('sports_baseball' if page == 'bowling' else 'workspace_premium') -}}
+                        {{- 'sports_cricket' if page == 'batting' else ('sports_baseball' if page == 'bowling' else ('sports_handball' if page == 'fielding' else 'workspace_premium')) -}}
                     </span>
                 </span>
                 <span class="st-dd__label">
@@ -83,7 +85,7 @@
     <div class="st-card" id="stCard" hidden>
         <div class="st-scroll" id="stScroll">
             <table class="st-table" id="stTable">
-                <caption class="sr-only">IPL 2026 leaderboard</caption>
+                <caption class="sr-only" id="stCaption">IPL 2026 leaderboard</caption>
                 <thead id="stHead"></thead>
                 <tbody id="stBody"></tbody>
             </table>

@@ -8,6 +8,7 @@ from werkzeug.security import generate_password_hash
 
 from . import db
 from .models import User, Pointstable, Fixture, Squad, Toppers
+from .config import SEASON_YEAR
 
 TEAMS = ['CSK', 'DC', 'GT', 'KKR', 'LSG', 'MI', 'PBKS', 'RR', 'RCB', 'SRH']
 LOCK_KEY = 20260911          # arbitrary, must be stable across deploys
@@ -70,8 +71,15 @@ def seed_squad():
 def seed_toppers():
     from .config import statsList
     wanted = ['Most POTM'] + [name for group in statsList.values() for name in group]
-    have = {c for (c,) in db.session.query(Toppers.category)}
-    new = [Toppers(category=c, stats=None) for c in wanted if c not in have]
+    have = {
+        (season, category)
+        for season, category in db.session.query(Toppers.season, Toppers.category)
+    }
+    new = [
+        Toppers(category=category, season=SEASON_YEAR, stats=None)
+        for category in wanted
+        if (SEASON_YEAR, category) not in have
+    ]
     db.session.add_all(new); db.session.commit()
     return len(new)
 

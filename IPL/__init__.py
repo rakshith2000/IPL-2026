@@ -60,7 +60,7 @@ def create_app():
     login_manager.login_view = 'auth.login'
     login_manager.init_app(app)
 
-    from .models import User
+    from .models import User, migrate_toppers_season, migrate_fixture_result_fields
     #
     @login_manager.user_loader
     def load_user(user_id):
@@ -136,6 +136,8 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        migrate_toppers_season(str(int(SEASON_YEAR) - 1))
+        migrate_fixture_result_fields()
         if os.environ.get('SEED_ON_STARTUP', '1') == '1':
             try:
                 seed_all_locked()

@@ -1,6 +1,6 @@
 /* ==========================================================================
    IPL 2026 · Stats
-   One renderer for all three leaderboard pages.
+   One renderer for all four leaderboard pages.
 
    Every category is a column spec rather than a hand-written table builder,
    so batting, bowling and awards share the same sorting, search, podium and
@@ -16,7 +16,7 @@
   var app = document.getElementById('stApp');
   if (!app) return;
 
-  var PAGE = app.getAttribute('data-page');          /* batting | bowling | awards */
+  var PAGE = app.getAttribute('data-page');          /* batting | bowling | fielding | awards */
   var CLR = window.IPL_CLR || {};                    /* brand colours, from main.py */
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -25,9 +25,6 @@
   function col(k, l, t, type) {
     return { k: k, l: l, t: t || l, type: type || 'num' };
   }
-
-  var VS = col('AgaintsTeamCode', 'Vs', 'Opposition', 'team');
-  var VENUE = col('VenueName', 'Venue', 'Venue', 'text');
 
   /* batting */
   var M = col('Matches', 'M', 'Matches');
@@ -42,22 +39,24 @@
   var FOUR = col('Fours', '4s', 'Fours');
   var SIX = col('Sixes', '6s', 'Sixes');
   var BF = col('Balls', 'BF', 'Balls faced');
+  var FAST = col('FastestBalls', 'Balls', 'Balls to milestone');
+  var INN_RUNS = col('InningsRuns', 'Score', 'Innings score');
 
   /* bowling */
   var OV = col('OversBowled', 'O', 'Overs bowled');
-  var RC = col('TotalRunsConceded', 'R', 'Runs conceded');
   var WKT = col('Wickets', 'W', 'Wickets');
+  var CONCEDED = col('TotalRunsConceded', 'R', 'Runs conceded');
   var BBI = col('BBIW', 'BBI', 'Best bowling in an innings', 'bbi');
   var BAVG = col('BowlingAverage', 'Avg', 'Bowling average');
   var ECO = col('EconomyRate', 'Eco', 'Economy rate');
   var BSR = col('BowlingSR', 'SR', 'Bowling strike rate');
   var W4 = col('FourWickets', '4W', 'Four-wicket hauls');
   var W5 = col('FiveWickets', '5W', 'Five-wicket hauls');
-  var IRUNS = col('InningsRuns', 'R', 'Runs conceded');
-  var IWKT = col('InningsWickets', 'W', 'Wickets');
+  var W3 = col('ThreeWickets', '3W', 'Three-wicket hauls');
+  var MAIDENS = col('Maidens', 'Mdns', 'Maiden overs');
+  var DOTS = col('DotBallsBowled', 'Dots', 'Dot balls');
 
-  /* Player-name and team-code fields differ per feed; `subject: 'team'` means
-     the rows are franchises, so there is no player profile to link to. */
+  /* The normalized API rows retain aliases for the old UI field names. */
   var BAT = { name: 'StrikerName', team: 'TeamCode' };
   var BOWL = { name: 'BowlerName', team: 'TeamCode' };
 
@@ -71,66 +70,67 @@
     batting: [
       bat({ id: 'Most Runs', unit: 'Runs', blurb: 'Who has scored the most this season',
             cols: [RUNS, M, INN, NO, HS, AVG, SR, C100, C50, FOUR, SIX] }),
-      bat({ id: 'Most Sixes', unit: 'Sixes', blurb: 'The cleanest strikers of the season',
-            cols: [SIX, M, INN, RUNS, HS, AVG, SR, C100, C50, FOUR] }),
-      bat({ id: 'Most Sixes (Innings)', unit: 'Sixes', innings: true, blurb: 'Most sixes in a single innings',
-            cols: [SIX, RUNS, BF, SR, FOUR, VS, VENUE] }),
-      bat({ id: 'Most Fours', unit: 'Fours', blurb: 'Boundary hitters of the season',
-            cols: [FOUR, M, INN, RUNS, HS, AVG, SR, C100, C50, SIX] }),
-      bat({ id: 'Most Fours (Innings)', unit: 'Fours', innings: true, blurb: 'Most fours in a single innings',
-            cols: [FOUR, RUNS, BF, SR, SIX, VS, VENUE] }),
+      bat({ id: 'Highest Score', unit: 'Runs', innings: true, blurb: 'The biggest individual scores',
+            cols: [HS, M, RUNS, AVG, SR] }),
+      bat({ id: 'Highest Average', unit: 'Avg', asc: true, blurb: 'Runs per dismissal, across the season',
+            cols: [AVG, M, INN, RUNS, HS, SR, C100, C50, FOUR, SIX] }),
+      bat({ id: 'Highest Strike Rate', unit: 'SR', blurb: 'Runs per hundred balls, across the season',
+            cols: [SR, M, INN, RUNS, HS, AVG, C100, C50, FOUR, SIX] }),
       bat({ id: 'Most 50s', unit: '50s', blurb: 'The most consistent scorers',
             cols: [C50, RUNS, M, INN, NO, HS, AVG, SR, C100, FOUR, SIX] }),
       bat({ id: 'Most 100s', unit: '100s', blurb: 'Hundreds, the rarest currency in T20',
             cols: [C100, RUNS, M, INN, NO, HS, AVG, SR, C50, FOUR, SIX] }),
-      bat({ id: 'Fastest 50s', unit: 'Balls', innings: true, asc: true, blurb: 'Fifty off the fewest balls',
-            cols: [BF, SR, VS, VENUE] }),
-      bat({ id: 'Fastest 100s', unit: 'Balls', innings: true, asc: true, blurb: 'Hundred off the fewest balls',
-            cols: [BF, SR, VS, VENUE] }),
-      bat({ id: 'Highest Scores', unit: 'Runs', innings: true, blurb: 'The biggest individual innings',
-            cols: [RUNS, BF, SR, FOUR, SIX, VS, VENUE] }),
-      bat({ id: 'Best Strike Rate', unit: 'SR', blurb: 'Runs per hundred balls, across the season',
-            cols: [SR, M, INN, RUNS, HS, AVG, C100, C50, FOUR, SIX] }),
-      bat({ id: 'Best Strike Rate (Innings)', unit: 'SR', innings: true, blurb: 'The most explosive single innings',
-            cols: [SR, RUNS, BF, FOUR, SIX, VS, VENUE] }),
-      bat({ id: 'Best Batting Averages', unit: 'Avg', blurb: 'Runs per dismissal, across the season',
-            cols: [AVG, M, INN, RUNS, HS, SR, C100, C50, FOUR, SIX] })
+      bat({ id: 'Most Fours', unit: 'Fours', blurb: 'Boundary hitters of the season',
+            cols: [FOUR, M, INN, RUNS, HS, AVG, SR, C100, C50, SIX] }),
+      bat({ id: 'Most Sixes', unit: 'Sixes', blurb: 'The cleanest strikers of the season',
+            cols: [SIX, M, INN, RUNS, HS, AVG, SR, C100, C50, FOUR] }),
+      bat({ id: 'Fastest 50', unit: 'Balls', innings: true, asc: true, blurb: 'Fifty off the fewest balls',
+            cols: [FAST, INN_RUNS, BF, SR] }),
+      bat({ id: 'Fastest 100', unit: 'Balls', innings: true, asc: true, blurb: 'Hundred off the fewest balls',
+            cols: [FAST, INN_RUNS, BF, SR] })
     ],
 
     bowling: [
       bowl({ id: 'Most Wickets', unit: 'Wkts', blurb: 'The leading wicket takers',
-             cols: [WKT, M, INN, OV, RC, BBI, BAVG, ECO, BSR, W4, W5] }),
-      bowl({ id: 'Most Maidens', unit: 'Mdns', blurb: 'Overs that cost nothing at all',
-             cols: [col('Maidens', 'Mdns', 'Maiden overs'), M, INN, OV, RC, WKT, BAVG, ECO, BSR, W4, W5] }),
-      bowl({ id: 'Most Dot Balls', unit: 'Dots', blurb: 'Pressure, one dot at a time',
-             cols: [col('DotBallsBowled', 'Dots', 'Dot balls'), M, INN, OV, RC, WKT, BAVG, ECO, BSR, W4, W5] }),
-      bowl({ id: 'Most Dot Balls (Innings)', unit: 'Dots', innings: true, blurb: 'Most dot balls in a single spell',
-             cols: [col('DotBallsBowled', 'Dots', 'Dot balls'), OV, IRUNS, IWKT, BSR, VS, VENUE] }),
-      bowl({ id: 'Best Bowling Averages', unit: 'Avg', asc: true, blurb: 'Runs conceded per wicket',
-             cols: [BAVG, M, INN, OV, RC, WKT, BBI, ECO, BSR, W4, W5] }),
-      bowl({ id: 'Best Bowling Economy', unit: 'Eco', asc: true, blurb: 'The most miserly bowlers of the season',
-             cols: [ECO, M, INN, OV, RC, WKT, BBI, BAVG, BSR, W4, W5] }),
-      bowl({ id: 'Best Bowling Economy (Innings)', unit: 'Eco', innings: true, asc: true,
-             blurb: 'The tightest single spells',
-             cols: [ECO, OV, IRUNS, IWKT, BSR, VS, VENUE] }),
-      bowl({ id: 'Best Bowling Strike Rate', unit: 'SR', asc: true, blurb: 'Balls per wicket, across the season',
-             cols: [BSR, M, INN, OV, RC, WKT, BBI, BAVG, W4, W5] }),
-      bowl({ id: 'Best Bowling Strike Rate (Innings)', unit: 'SR', innings: true, asc: true,
-             blurb: 'Balls per wicket in a single spell',
-             cols: [BSR, OV, IRUNS, IWKT, VS, VENUE] }),
+             cols: [WKT, M, INN, OV, CONCEDED, BBI, BAVG, ECO, BSR, W4, W5] }),
+      bowl({ id: 'Best Average', unit: 'Avg', asc: true, blurb: 'Runs conceded per wicket',
+             cols: [BAVG, M, INN, OV, CONCEDED, WKT, BBI, ECO, BSR, W4, W5] }),
+      bowl({ id: 'Best Economy', unit: 'Eco', asc: true, blurb: 'The most economical bowlers',
+             cols: [ECO, M, INN, OV, CONCEDED, WKT, BBI, BAVG, BSR, W4, W5] }),
+      bowl({ id: 'Best Strike Rate', unit: 'SR', asc: true, blurb: 'Balls per wicket, across the season',
+             cols: [BSR, M, INN, OV, CONCEDED, WKT, BBI, BAVG, ECO, W4, W5] }),
       bowl({ id: 'Best Bowling Figures', unit: 'BBI', innings: true, blurb: 'The best spells of the season',
-             cols: [BBI, OV, IRUNS, IWKT, SR, VS, VENUE] }),
-      bowl({ id: 'Most Runs Conceded (Innings)', unit: 'Runs', innings: true, blurb: 'The most expensive spells',
-             cols: [IRUNS, OV, IWKT, SR, VS, VENUE] }),
-      bowl({ id: 'Most Hat-tricks', unit: 'Hat-tricks', blurb: 'Three in three',
-             cols: [col('Hattricks', 'Hat-tricks', 'Hat-tricks'), M, INN, OV, RC, WKT, BAVG, ECO, BSR, W4, W5] })
+             cols: [BBI, M, WKT, BAVG, ECO] }),
+      bowl({ id: 'Most 3-Wicket Hauls', unit: '3W', blurb: 'Three-wicket hauls this season',
+             cols: [W3, M, INN, OV, CONCEDED, WKT, BBI, BAVG, ECO, BSR, W4, W5] }),
+      bowl({ id: 'Most 5-Wicket Hauls', unit: '5W', blurb: 'Five-wicket hauls this season',
+             cols: [W5, M, INN, OV, CONCEDED, WKT, BBI, BAVG, ECO, BSR, W4] }),
+      bowl({ id: 'Most Maidens', unit: 'Mdns', blurb: 'Overs that cost nothing at all',
+             cols: [MAIDENS, M, INN, OV, CONCEDED, WKT, BBI, BAVG, ECO, BSR, W4, W5] }),
+      bowl({ id: 'Most Dot Balls', unit: 'Dots', blurb: 'Pressure, one dot at a time',
+             cols: [DOTS, M, INN, OV, CONCEDED, WKT, BBI, BAVG, ECO, BSR, W4, W5] })
+    ],
+
+    fielding: [
+      { id: 'Most Catches', unit: 'Catches', name: 'PlayerName', team: 'TeamCode',
+        blurb: 'The most catches taken this season',
+        cols: [col('Catches', 'Ct', 'Catches'), M] },
+      { id: 'Most Run-outs', unit: 'Run-outs', name: 'PlayerName', team: 'TeamCode',
+        blurb: 'The most run-outs completed this season',
+        cols: [col('RunOuts', 'RO', 'Run-outs'), M] },
+      { id: 'Most Stumpings', unit: 'Stumpings', name: 'PlayerName', team: 'TeamCode',
+        blurb: 'The most stumpings this season',
+        cols: [col('Stumpings', 'St', 'Stumpings'), col('Catches', 'Ct', 'Catches'), M] },
+      { id: 'Most Catches (WK)', unit: 'Catches', name: 'PlayerName', team: 'TeamCode',
+        blurb: 'The most wicketkeeper catches this season',
+        cols: [col('Catches', 'Ct', 'Catches'), col('Stumpings', 'St', 'Stumpings'), M] }
     ],
 
     awards: [
-      { id: 'Most Valuable Players', unit: 'Pts', name: 'PlayerName', team: 'TeamCode',
+      { id: 'Most Valuable Player', unit: 'Pts', name: 'PlayerName', team: 'TeamCode',
         blurb: 'Every contribution with bat, ball and in the field, in one number',
-        cols: [col('IndexValue', 'Pts', 'MVP points'), M, WKT, col('DotBalls', 'Dots', 'Dot balls'),
-               FOUR, SIX, col('caught', 'Ct', 'Catches'), col('RunOut', 'RO', 'Run outs'),
+        cols: [col('IndexValue', 'Pts', 'MVP points'), M, RUNS, WKT, DOTS, FOUR, SIX,
+               col('caught', 'Ct', 'Catches'), col('RunOut', 'RO', 'Run-outs'),
                col('Stumping', 'St', 'Stumpings')] },
       { id: 'Fair Play Award', unit: 'Pts', subject: 'team', name: 'TeamFullName', team: 'TeamName',
         blurb: 'Umpires score both sides after every match',
@@ -146,6 +146,7 @@
   var PAGE_META = {
     batting: { icon: 'sports_cricket', acc: '#ff8a24', label: 'Batting' },
     bowling: { icon: 'sports_baseball', acc: '#a758ff', label: 'Bowling' },
+    fielding: { icon: 'sports_handball', acc: '#2ee27a', label: 'Fielding' },
     awards: { icon: 'workspace_premium', acc: '#ffc247', label: 'Awards' }
   };
 
@@ -218,6 +219,8 @@
   var elTitle = document.getElementById('stTitle');
   var elSub = document.getElementById('stSub');
   var elDdVal = document.getElementById('stDdVal');
+  var elSeasonBanner = document.getElementById('stSeasonBanner');
+  var elCaption = document.getElementById('stCaption');
   var elDd = document.getElementById('stDd');
   var elMenu = document.getElementById('stMenu');
   var elPodium = document.getElementById('stPodium');
@@ -508,6 +511,17 @@
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (d) {
         DATA = (d && d.stats) || {};
+        if (elCaption && d && d.season) {
+          elCaption.textContent = 'IPL ' + d.season + ' stats leaderboard';
+        }
+        if (elSeasonBanner && d && d.isFallback) {
+          elSeasonBanner.textContent =
+            'Showing ' + d.season + ' season stats; ' +
+            d.targetSeason + ' season stats are not available yet.';
+          elSeasonBanner.hidden = false;
+        } else if (elSeasonBanner) {
+          elSeasonBanner.hidden = true;
+        }
         show(fromUrl(), false);
       })
       .catch(function () {

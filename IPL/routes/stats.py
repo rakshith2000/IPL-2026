@@ -16,6 +16,10 @@ def battingstats():
 def bowlingstats():
     return render_template('bowlingStat.html', clr=clr)
 
+@main.route('/fieldingstats')
+def fieldingstats():
+    return render_template('fieldingStat.html', clr=clr)
+
 @main.route('/awards')
 def awards():
     return render_template('awards.html', clr=clr)

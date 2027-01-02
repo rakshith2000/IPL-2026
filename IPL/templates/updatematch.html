@@ -221,6 +221,22 @@
                         </div>
                     </div>
 
+                    <input type="hidden" name="match_type" id="match_type" value="">
+
+                    <div id="completed_type" class="um-panel" style="display:none;">
+                        <span class="um-label">Completed match type</span>
+                        <div class="um-seg" role="radiogroup" aria-label="Completed match type">
+                            <label class="um-seg__opt">
+                                <input type="radio" name="completed_match_type" value="NORMAL">
+                                <span class="um-seg__body">Normal</span>
+                            </label>
+                            <label class="um-seg__opt">
+                                <input type="radio" name="completed_match_type" value="REDUCED_OVERS">
+                                <span class="um-seg__body">Reduced overs</span>
+                            </label>
+                        </div>
+                    </div>
+
                     <div class="um-placeholder" id="pick_status">
                         <span class="material-icons-round">touch_app</span>
                         <span>Pick a match status above to enter the scorecard.</span>
@@ -240,6 +256,11 @@
                                 <label for="overs_per_side">Overs per side</label>
                                 <input type="number" step="0.1" id="overs_per_side" name="overs_per_side"
                                        min="5" max="20" value="20" autocomplete="off">
+                            </div>
+                            <div class="um-field">
+                                <label for="reduced_reason">Reason for reduced overs</label>
+                                <input type="text" id="reduced_reason" name="reduced_reason"
+                                       placeholder="e.g. Rain" autocomplete="off">
                             </div>
                             <div class="um-note">
                                 <span class="material-icons-round">info</span>
@@ -272,11 +293,49 @@
                          repeats; the result below belongs to the last one. -->
                     <div id="superover_fields" class="um-stack" style="display:none;">
                         <div class="um-panel">
+                            <span class="um-label">Tie match type</span>
+                            <div class="um-seg um-seg--wrap" role="radiogroup" aria-label="Tie match type">
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="tie_match_type" value="SUPER_OVER">
+                                    <span class="um-seg__body">Super Over</span>
+                                </label>
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="tie_match_type" value="MULTIPLE_SUPER_OVERS">
+                                    <span class="um-seg__body">Multiple Super Overs</span>
+                                </label>
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="tie_match_type" value="TIE_NO_SUPER_OVER">
+                                    <span class="um-seg__body">Tie - no Super Over</span>
+                                </label>
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="tie_match_type" value="ABANDONED_DURING_SUPER_OVER">
+                                    <span class="um-seg__body">Abandoned during Super Over</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="um-panel">
+                            <label class="um-check">
+                                <input type="checkbox" id="tied_reduced_overs" name="tied_reduced_overs" value="yes">
+                                <span>Regulation innings were reduced before play</span>
+                            </label>
+                        </div>
+                        <div class="um-panel">
                             {{ team_head(FR.Team_A, 'Tied innings') }}
                             {{ innings('tied_', 'A') }}
                             <div class="um-panel__rule"></div>
                             {{ team_head(FR.Team_B, 'Tied innings') }}
                             {{ innings('tied_', 'B') }}
+                        </div>
+                        <div class="um-panel">
+                            <span class="um-label">Who batted first in the tied innings?</span>
+                            <div class="um-seg" id="regulation_batting_order" role="radiogroup" aria-label="Regulation innings batting order">
+                                {% for t in [FR.Team_A, FR.Team_B] %}
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="regulation_batting_first" value="{{ t }}">
+                                    <span class="um-seg__body">{{ t }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
                         </div>
 
                         <div id="so_list" class="um-stack">
@@ -342,6 +401,23 @@
                     <!-- Abandoned -->
                     <div id="abandoned_fields" class="um-stack" style="display:none;">
                         <div class="um-panel">
+                            <span class="um-label">No-result match type</span>
+                            <div class="um-seg um-seg--wrap" role="radiogroup" aria-label="No-result match type">
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="abandon_match_type" value="NO_RESULT_WITHOUT_TOSS">
+                                    <span class="um-seg__body">Before toss</span>
+                                </label>
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="abandon_match_type" value="NO_RESULT_AFTER_TOSS">
+                                    <span class="um-seg__body">After toss</span>
+                                </label>
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="abandon_match_type" value="NO_RESULT_AFTER_PLAY">
+                                    <span class="um-seg__body">After play</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="um-panel">
                             <div class="um-panel__head">
                                 <h6 class="um-panel__title">Abandonment<small>Was there a toss or any play?</small></h6>
                             </div>
@@ -381,6 +457,19 @@
 
                     <!-- DLS / interrupted -->
                     <div id="dls_fields" class="um-stack" style="display:none;">
+                        <div class="um-panel">
+                            <span class="um-label">DLS match type</span>
+                            <div class="um-seg" role="radiogroup" aria-label="DLS match type">
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="dls_match_type" value="DLS">
+                                    <span class="um-seg__body">DLS</span>
+                                </label>
+                                <label class="um-seg__opt">
+                                    <input type="radio" name="dls_match_type" value="REDUCED_OVERS_DLS">
+                                    <span class="um-seg__body">Reduced overs + DLS</span>
+                                </label>
+                            </div>
+                        </div>
                         <div class="um-panel">
                             <div class="um-note">
                                 <span class="material-icons-round">info</span>
@@ -477,6 +566,11 @@
     var soResult = document.getElementById('so_result');
     var tiedNotDone = document.getElementById('tied_notdone');
     var tiedDls = document.getElementById('tied_dls');
+    var tiedReducedOvers = document.getElementById('tied_reduced_overs');
+    var regulationBattingOrder = document.getElementById('regulation_batting_order');
+    var reducedReason = document.getElementById('reduced_reason');
+    var matchType = document.getElementById('match_type');
+    var completedType = document.getElementById('completed_type');
 
     function checkedValue(name) {
         var el = form.querySelector('input[name="' + name + '"]:checked');
@@ -579,6 +673,18 @@
 
     function updateFields() {
         var status = checkedValue('match_status');
+        var exactType = '';
+        if (status === 'completed') {
+            exactType = checkedValue('completed_match_type');
+        } else if (status === 'tied') {
+            exactType = checkedValue('tie_match_type');
+        } else if (status === 'abandoned') {
+            exactType = checkedValue('abandon_match_type');
+        } else if (status === 'interrupted_dls') {
+            exactType = checkedValue('dls_match_type');
+        }
+        if (matchType) { matchType.value = exactType; }
+        if (completedType) { completedType.style.display = status === 'completed' ? '' : 'none'; }
         // DLS reuses the normal innings + result fields
         var showNormal = (status === 'completed' || status === 'interrupted_dls');
         var tied = (status === 'tied');
@@ -586,9 +692,18 @@
         // win does, so the two statuses share one panel
         var showDls = (status === 'interrupted_dls') || (tied && tiedDls && tiedDls.checked);
         // the super over settled it, unless the admin says it never finished
-        var decided = checkedValue('superover_outcome') !== 'not_completed';
+        var decided = exactType === 'SUPER_OVER' || exactType === 'MULTIPLE_SUPER_OVERS'
+            || checkedValue('superover_outcome') !== 'not_completed';
+        if (exactType === 'TIE_NO_SUPER_OVER' || exactType === 'ABANDONED_DURING_SUPER_OVER') {
+            decided = false;
+        }
 
-        sections.length.style.display = (status === 'completed' || tied) ? '' : 'none';
+        var reducedTie = tied && tiedReducedOvers && tiedReducedOvers.checked;
+        var reducedAllocationSelected = (status === 'completed' && exactType === 'REDUCED_OVERS')
+            || (status === 'interrupted_dls' && exactType === 'REDUCED_OVERS_DLS')
+            || reducedTie;
+        sections.length.style.display = ((status === 'completed' && exactType === 'REDUCED_OVERS') || reducedTie
+            || (status === 'interrupted_dls' && exactType === 'REDUCED_OVERS_DLS')) ? '' : 'none';
         sections.normal.style.display = showNormal ? '' : 'none';
         sections.superover.style.display = tied ? '' : 'none';
         sections.abandoned.style.display = (status === 'abandoned') ? '' : 'none';
@@ -599,11 +714,26 @@
 
         // only require what's on screen — a required control inside a hidden
         // section blocks submission and can't be focused to report the error
-        setRequired(sections.length, status === 'completed' || tied);
+        setRequired(sections.length, reducedAllocationSelected);
+        if (reducedReason) { reducedReason.required = !!reducedAllocationSelected; }
         setRequired(sections.normal, showNormal);
         setRequired(sections.superover, tied);
+        setRequired(regulationBattingOrder,
+            tied && (exactType === 'SUPER_OVER' || exactType === 'MULTIPLE_SUPER_OVERS'));
         setRequired(sections.abandoned, status === 'abandoned');
         setRequired(sections.dls, showDls);
+        ['completed_match_type', 'tie_match_type', 'abandon_match_type', 'dls_match_type']
+            .forEach(function (name) {
+                var activeName = status === 'completed' ? 'completed_match_type'
+                    : status === 'tied' ? 'tie_match_type'
+                    : status === 'abandoned' ? 'abandon_match_type'
+                    : status === 'interrupted_dls' ? 'dls_match_type'
+                    : '';
+                form.querySelectorAll('input[name="' + name + '"]').forEach(function (el) {
+                    if (name === activeName) { el.setAttribute('required', 'required'); }
+                    else { el.removeAttribute('required'); }
+                });
+            });
         // a super over nobody could bowl has no scores and no winner to give
         setRequired(soList, tied && decided);
         setRequired(soResult, tied && decided);
@@ -611,10 +741,17 @@
         if (tiedDls) { tiedDls.required = false; }   // the toggle itself is optional
 
         if (status === 'abandoned') {
-            setDisabled('abandon_toss_status', false);
-            var withToss = checkedValue('abandon_toss_status') === 'with_toss';
-            abandonScores.style.display = withToss ? '' : 'none';
-            setRequired(abandonScores, withToss);
+            var afterPlay = exactType === 'NO_RESULT_AFTER_PLAY';
+            var withoutToss = exactType === 'NO_RESULT_WITHOUT_TOSS';
+            abandonScores.style.display = afterPlay ? '' : 'none';
+            setRequired(abandonScores, afterPlay);
+            setDisabled('abandon_toss_status', true);
+            var tossStatus = form.querySelector('input[name="abandon_toss_status"][value="' +
+                (withoutToss ? 'without_toss' : 'with_toss') + '"]');
+            if (tossStatus) {
+                tossStatus.checked = true;
+                tossStatus.removeAttribute('disabled');
+            }
         } else {
             setDisabled('abandon_toss_status', true);
             setRequired(abandonScores, false);
@@ -627,7 +764,10 @@
     form.addEventListener('change', function (e) {
         var name = e.target && e.target.name;
         if (name === 'match_status' || name === 'abandon_toss_status' ||
-            name === 'superover_outcome' || name === 'tied_dls') { updateFields(); }
+            name === 'superover_outcome' || name === 'tied_dls' ||
+            name === 'tied_reduced_overs' ||
+            name === 'completed_match_type' || name === 'tie_match_type' ||
+            name === 'abandon_match_type' || name === 'dls_match_type') { updateFields(); }
         else if (name === 'win_type' || name === 'superover_win_type') { syncUnits(); }
     });
 

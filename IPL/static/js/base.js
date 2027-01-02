@@ -23,7 +23,7 @@
         const ALIASES = {
           '/fixtures': ['/match-'],
           '/fixtures?filter=live': ['/todayMatch'],
-          '/battingstats': ['/bowlingstats', '/awards']
+          '/battingstats': ['/bowlingstats', '/fieldingstats', '/awards']
         };
 
         const tidy = p => p.replace(/\/+$/, '') || '/';

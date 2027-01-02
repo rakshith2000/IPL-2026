@@ -2,6 +2,7 @@ from . import db
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
+from sqlalchemy import inspect, text
 import uuid
 
 class User(db.Model, UserMixin):
@@ -45,6 +46,8 @@ class Fixture(db.Model):
     Match_ID = db.Column(db.Integer)
     POTM = db.Column(db.JSON)
     Rank = db.Column(db.JSON)
+    Match_Type = db.Column(db.String(32), nullable=True)
+    Result_Data = db.Column(db.JSON, nullable=True)
 
 class Squad(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -68,6 +71,31 @@ class Toppers(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     category = db.Column(db.String(255))
     stats = db.Column(db.JSON)
+    season = db.Column(db.String(4))
+
+
+def migrate_toppers_season(legacy_season):
+    """Add season to existing Toppers tables and tag unversioned rows as legacy."""
+    columns = {column['name'] for column in inspect(db.engine).get_columns('toppers')}
+    if 'season' not in columns:
+        with db.engine.begin() as connection:
+            connection.execute(text('ALTER TABLE toppers ADD COLUMN season VARCHAR(4)'))
+
+    with db.engine.begin() as connection:
+        connection.execute(
+            text('UPDATE toppers SET season = :season WHERE season IS NULL'),
+            {'season': legacy_season},
+        )
+
+
+def migrate_fixture_result_fields():
+    """Add machine-readable match result columns to existing IPL databases."""
+    columns = {column['name'] for column in inspect(db.engine).get_columns('fixture')}
+    with db.engine.begin() as connection:
+        if 'Match_Type' not in columns:
+            connection.execute(text('ALTER TABLE fixture ADD COLUMN "Match_Type" VARCHAR(32)'))
+        if 'Result_Data' not in columns:
+            connection.execute(text('ALTER TABLE fixture ADD COLUMN "Result_Data" JSON'))
 
 
 class TeamIntelligence(db.Model):

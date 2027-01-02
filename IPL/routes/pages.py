@@ -6,11 +6,12 @@ from sqlalchemy.sql import text
 
 from .. import db
 from ..main import main
-from ..models import Pointstable, Fixture, Toppers
+from ..models import Pointstable, Fixture
+from ..services.toppers import get_stats
+from ..services.standings import getRanksForPT, getNextOpponents, getSeasonTeamStatus
 from ..config import (full_name, clr, sqclr, pofs, teams_data, team_homes,
                       map_clr, champions)
 from ..utils.dates import tz, start_DT
-from ..services.standings import getRanksForPT, getNextOpponents
 
 def _crest_gradient(code):
     """The two colours of a team's crest gradient, same picks as crest_grad()
@@ -245,7 +246,8 @@ def _homepage_records(fixtures):
 def index():
     PT = Pointstable.query.order_by(Pointstable.Points.desc(), Pointstable.W.desc(),
                                     Pointstable.NRR.desc(), Pointstable.id.asc()).all()
-    TP = {t.category: t.stats for t in Toppers.query.order_by(Toppers.id.asc())}
+    toppers_data = get_stats()
+    TP = toppers_data['stats']
     finalsData = Fixture.query.filter(Fixture.Match_No == 'Final').first()
     playoff_labels = {key.lower(): label for key, label in pofs.items()}
     playoff_fixtures = Fixture.query.filter(
@@ -285,6 +287,9 @@ def index():
             })
     # Same extras the standings page shows, so the home cards can match it exactly
     return render_template('index.html', teams=full_name, clr=clr, pt=PT, tp=TP,
+                           toppers_season=toppers_data['season'],
+                           toppers_target_season=toppers_data['targetSeason'],
+                           toppers_is_fallback=toppers_data['isFallback'],
                            ranks=getRanksForPT(),
                            nxt=getNextOpponents([i.team_name for i in PT]),
                            champion=finalsData.Win_T if finalsData else None,
@@ -293,6 +298,7 @@ def index():
                            records=_homepage_records(fixtures),
                            playoff_matches=playoff_matches,
                            playoff_spots=4,
+                           season_teams=getSeasonTeamStatus(PT),
                            map_teams=_map_teams(PT))
 
 @main.route('/pointstable')
@@ -369,15 +375,30 @@ def displayFR():
             dtt.append(['NA','NA'])
         else:
             dtt.append(i[10])
-            WType = 'wickets' if 'wickets' in i[7] else 'runs'
+            match_type = i[14] if len(i) > 14 else None
+            result_data = i[15] if len(i) > 15 and isinstance(i[15], dict) else {}
+            if result_data.get('margin_type') in ('runs', 'wickets') and result_data.get('margin') is not None:
+                WType = result_data['margin_type']
+                WBy = str(result_data['margin'])
+            else:
+                WType = 'wickets' if 'wickets' in i[7] else 'runs'
+                margin = re.search(r'\d+', i[7])
+                WBy = margin.group(0) if margin else '0'
             dtt.append(WType)
-            WBy = re.findall(r'\d+', i[7])[0]
-            dtt.append(str(WBy))
-            dtt.append(i[7][i[7].index('won'):])
+            dtt.append(WBy)
+            super_over_result = (
+                match_type in ('SUPER_OVER', 'MULTIPLE_SUPER_OVERS')
+                or ('Super over' in i[7] and i[10] != 'NA')
+            )
+            dtt.append(i[7] if super_over_result else i[7][i[7].index('won'):])
             if i[12] is not None:
                 dtt.append([i[12]['name'], i[12]['team']])
             else:
                 dtt.append(['NA','NA'])
+        match_type = i[14] if len(i) > 14 else None
+        result_data = i[15] if len(i) > 15 and isinstance(i[15], dict) else {}
+        dtt.append(match_type)
+        dtt.append(result_data)
         dt.append(dtt)
     current_date = datetime.now(tz)
     current_date = current_date.replace(tzinfo=None)
@@ -417,6 +438,8 @@ def todayMatch():
                 dtt.append('TBA')  # Win-Team
                 dtt.append('TBA')
                 dtt.append('TBA')
+                dtt.append('TBA')
+                dtt.append(['TBA', 'TBA'])
             elif i[10] == 'NA':
                 dtt.append('NA')
                 dtt.append('NA')
@@ -425,15 +448,30 @@ def todayMatch():
                 dtt.append(['NA', 'NA'])
             else:
                 dtt.append(i[10])
-                WType = 'wickets' if 'wickets' in i[7] else 'runs'
+                match_type = i[14] if len(i) > 14 else None
+                result_data = i[15] if len(i) > 15 and isinstance(i[15], dict) else {}
+                if result_data.get('margin_type') in ('runs', 'wickets') and result_data.get('margin') is not None:
+                    WType = result_data['margin_type']
+                    WBy = str(result_data['margin'])
+                else:
+                    WType = 'wickets' if 'wickets' in i[7] else 'runs'
+                    margin = re.search(r'\d+', i[7])
+                    WBy = margin.group(0) if margin else '0'
                 dtt.append(WType)
-                WBy = re.findall(r'\d+', i[7])[0]
-                dtt.append(str(WBy))
-                dtt.append(i[7][i[7].index('won'):])
+                dtt.append(WBy)
+                super_over_result = (
+                    match_type in ('SUPER_OVER', 'MULTIPLE_SUPER_OVERS')
+                    or ('Super over' in i[7] and i[10] != 'NA')
+                )
+                dtt.append(i[7] if super_over_result else i[7][i[7].index('won'):])
                 if i[12] is not None:
                     dtt.append([i[12]['name'], i[12]['team']])
                 else:
                     dtt.append(['NA','NA'])
+            match_type = i[14] if len(i) > 14 else None
+            result_data = i[15] if len(i) > 15 and isinstance(i[15], dict) else {}
+            dtt.append(match_type)
+            dtt.append(result_data)
             dt.append(dtt)
         current_date = datetime.now(tz)
         current_date = current_date.replace(tzinfo=None)

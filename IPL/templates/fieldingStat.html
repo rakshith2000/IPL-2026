@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "macros/stats.html" import stats_shell, stats_head %}
+
+{% block head %}
+{{ super() }}
+<title>IPL 2026 Fielding Stats | Catches, Run-outs &amp; Stumpings</title>
+<meta name="description" content="IPL 2026 fielding leaderboards — most catches, run-outs, stumpings and wicketkeeper catches. Sort any column.">
+{{ stats_head() }}
+{% endblock %}
+
+{% block content %}
+{{ stats_shell('fielding', 'Most Catches', 'The most catches taken this season', clr) }}
+{% endblock %}

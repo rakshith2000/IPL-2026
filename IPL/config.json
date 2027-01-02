@@ -11,7 +11,7 @@
       "prefix": "https://cmc2.sportskeeda.com/live-cricket-score/",
       "suffix": "/ajax"
     },
-    "stats": "https://ipl-stats-sports-mechanic.s3.ap-south-1.amazonaws.com/ipl/feeds/stats/",
+    "season_stats": "https://www.iplt20.com/api/bff/feed/v1/competitions-stats",
     "player_stats": "https://www.iplt20.com/api/bff/cms/players/",
     "toppers": {
       "orange": "https://www.sportskeeda.com/go/ipl/orange-cap",
@@ -25,37 +25,37 @@
 
   "stats_list": {
     "batting_stats": {
-      "Most Runs": "toprunsscorers",
-      "Most Sixes": "mostsixes",
-      "Most Sixes (Innings)": "mostsixesinnings",
-      "Most Fours": "mostfours",
-      "Most Fours (Innings)": "mostfoursinnings",
-      "Most 50s": "mostfifties",
-      "Most 100s": "mostcenturies",
-      "Fastest 50s": "fastestfifties",
-      "Fastest 100s": "fastestcenturies",
-      "Highest Scores": "highestindividualscorers",
-      "Best Strike Rate": "higheststrikeratetournament",
-      "Best Strike Rate (Innings)": "higheststrikerateinnings",
-      "Best Batting Averages": "highestaverages"
+      "Most Runs": "most-runs",
+      "Highest Score": "highest-score",
+      "Highest Average": "highest-batting-average",
+      "Highest Strike Rate": "highest-strike-rate",
+      "Most 50s": "most-fifties",
+      "Most 100s": "most-hundreds",
+      "Most Fours": "most-fours",
+      "Most Sixes": "most-sixes",
+      "Fastest 50": "fastest-fifty",
+      "Fastest 100": "fastest-hundred"
     },
     "bowling_stats": {
-      "Most Wickets": "mostwickets",
-      "Most Maidens": "mostmaidenoversbowledtournament",
-      "Most Dot Balls": "mostdotballsbowledtournament",
-      "Most Dot Balls (Innings)": "mostdotballsbowledinnings",
-      "Best Bowling Averages": "bestaverages",
-      "Best Bowling Economy": "besteconomyrates",
-      "Best Bowling Economy (Innings)": "besteconomyratesinnings",
-      "Best Bowling Strike Rate": "beststrikeratestournament",
-      "Best Bowling Strike Rate (Innings)": "beststrikeratesinnings",
-      "Best Bowling Figures": "bestbowlingfigures",
-      "Most Runs Conceded (Innings)": "mostrunsconceededinnings",
-      "Most Hat-tricks": "mosthattricks"
+      "Most Wickets": "most-wickets",
+      "Best Average": "best-bowling-average",
+      "Best Economy": "best-economy",
+      "Best Strike Rate": "best-bowling-strike-rate",
+      "Best Bowling Figures": "best-bowling-figures",
+      "Most 3-Wicket Hauls": "most-three-wicket-hauls",
+      "Most 5-Wicket Hauls": "most-five-wicket-hauls",
+      "Most Maidens": "most-maidens",
+      "Most Dot Balls": "most-dot-balls"
+    },
+    "fielding_stats": {
+      "Most Catches": "most-catches",
+      "Most Run-outs": "most-run-outs",
+      "Most Stumpings": "most-stumpings",
+      "Most Catches (WK)": "most-wicketkeeper-catches"
     },
     "awards": {
-      "Most Valuable Players": "mvpPlayersList",
-      "Fair Play Award": "fairplayList"
+      "Most Valuable Player": "most-valuable-player",
+      "Fair Play Award": "fair-play-award"
     }
   },
 
@@ -227,8 +227,8 @@
     "teams.ids": "Feed team id -> [abbreviation, full name]. Written as strings because JSON object keys always are; config.py casts them back to int for team_abbr(). The two TBA ids are the placeholder sides the feed uses for unresolved playoff fixtures.",
     "colors.match": "Brand triple per team. CSK c2 has also been run as #fdcd05 and #f15c19.",
     "colors.squad": "Squad-page gradient pairs, c1 -> c2: CSK yellow to navy blue, MI blue to gold, RCB red to black, KKR purple to gold, SRH orange to black, DC blue to red, PBKS red to gold, RR pink to blue, GT navy to gold, LSG light blue to gold.",
-    "urls.stats": "Alternative feed that has been used before, currently unused: https://www.cricbuzz.com/api/cricket-series/series-stats/9241/",
-    "stats_list": "Key order sets the order the leaderboards are seeded into Toppers, and so the order they appear on the stats pages."
+    "stats_list": "Key order sets the order the leaderboards are seeded into Toppers, and so the order they appear on the stats pages.",
+    "urls.season_stats": "Paginated official IPL season leaderboards API."
   }
 }
  

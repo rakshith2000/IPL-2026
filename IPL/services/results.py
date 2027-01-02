@@ -38,11 +38,32 @@ def _dls_note(score):
         return ''
     return 'DLS method - Target {} in {} Ovrs'.format(score['revTarget'], score['revOvers'])
 
+
+def _reduced_note(data):
+    allocation = data['team_A'].get('maxOvers', 20)
+    reason = (data.get('reduced_reason') or '').strip()
+    if allocation >= 20 or not reason:
+        return ''
+    return '{} overs game due to {}'.format('{:g}'.format(allocation), reason)
+
+
 def upMatchNormal(data):
     FR = Fixture.query.filter_by(Match_No=str(data['match'])).first()
     a, b = FR.Team_A, FR.Team_B
     FR.Result = '{} won by {} {}'.format(full_name[data['result']['win_team']], data['result']['win_by'], data['result']['win_type'])
+    reduced_note = _reduced_note(data)
+    if reduced_note:
+        FR.Result += ' ({})'.format(reduced_note)
     FR.Win_T = data['result']['win_team']
+    FR.Match_Type = data.get('match_type', 'REDUCED_OVERS' if data['team_A'].get('maxOvers', 20) != 20 else 'NORMAL')
+    FR.Result_Data = {
+        'winner': data['result']['win_team'],
+        'margin': data['result']['win_by'],
+        'margin_type': data['result']['win_type'],
+        'overs_per_side': data['team_A'].get('maxOvers', 20),
+        'reduced_reason': data.get('reduced_reason', ''),
+        'match_type': FR.Match_Type,
+    }
     FR.A_info, FR.B_info = _innings(data['team_A']), _innings(data['team_B'])
     db.session.commit()
     if data['match'].isdigit():
@@ -66,7 +87,8 @@ def upMatchSuperOver(data):
     last one produced a result, so the margin in the result line is that one's;
     how many it took, and a revised target if rain had already shortened the
     chase, follow the margin rather than leading it - pages.py reads the margin
-    back out as the first number in this string.
+    back out of Result_Data. The human-readable result text does not carry the
+    Super Over margin, which is not the regulation innings batting-order signal.
 
     The points table takes the tied innings alone - super over runs count towards
     neither the totals nor net run rate - so upPTSuperOver() books what the match
@@ -75,12 +97,27 @@ def upMatchSuperOver(data):
     FR = Fixture.query.filter_by(Match_No=str(data['match'])).first()
     a, b = FR.Team_A, FR.Team_B
     rounds = max(len(data['team_A'].get('SO') or []), len(data['team_B'].get('SO') or []))
-    notes = [n for n in (_dls_note(data['team_A']),
-                         'after {} Super overs'.format(rounds) if rounds > 1 else '') if n]
-    FR.Result = '{} won Super over by {} {}'.format(full_name[data['result']['so_win_team']], data['result']['so_win_by'], data['result']['so_win_type'])
+    winner_name = full_name[data['result']['so_win_team']]
+    if rounds > 1:
+        FR.Result = 'Match tied - {} won after {} Super overs'.format(winner_name, rounds)
+    else:
+        FR.Result = 'Match tied - {} won in Super over'.format(winner_name)
+    notes = [note for note in (_dls_note(data['team_A']), _reduced_note(data)) if note]
     if notes:
         FR.Result += ' ({})'.format('; '.join(notes))
     FR.Win_T = data['result']['so_win_team']
+    rounds = len(data['team_A'].get('SO') or [])
+    FR.Match_Type = data.get('match_type', 'MULTIPLE_SUPER_OVERS' if rounds > 1 else 'SUPER_OVER')
+    FR.Result_Data = {
+        'winner': data['result']['so_win_team'],
+        'margin': data['result']['so_win_by'],
+        'margin_type': data['result']['so_win_type'],
+        'super_over_count': rounds,
+        'regulation_batting_first': data['regulation_batting_first'],
+        'overs_per_side': data['team_A'].get('maxOvers', 20),
+        'reduced_reason': data.get('reduced_reason', ''),
+        'match_type': FR.Match_Type,
+    }
     FR.A_info, FR.B_info = _tied_innings(data)
     db.session.commit()
     if data['match'].isdigit():
@@ -106,9 +143,17 @@ def upMatchTied(data):
     """
     FR = Fixture.query.filter_by(Match_No=str(data['match'])).first()
     a, b = FR.Team_A, FR.Team_B
-    notes = [n for n in ((data.get('reason') or '').strip(), _dls_note(data['team_A'])) if n]
+    notes = [n for n in ((data.get('reason') or '').strip(), _dls_note(data['team_A']),
+                         _reduced_note(data)) if n]
     FR.Result = 'Match tied' + (' ({})'.format('; '.join(notes)) if notes else '')
     FR.Win_T = 'NA'
+    FR.Match_Type = data.get('match_type', 'TIE_NO_SUPER_OVER')
+    FR.Result_Data = {
+        'match_type': FR.Match_Type,
+        'reason': data.get('reason', ''),
+        'overs_per_side': data['team_A'].get('maxOvers', 20),
+        'reduced_reason': data.get('reduced_reason', ''),
+    }
     FR.A_info, FR.B_info = _tied_innings(data)
     db.session.commit()
     if data['match'].isdigit():
@@ -120,6 +165,12 @@ def upMatchAbandoned(data):
     a, b = FR.Team_A, FR.Team_B
     FR.Result = 'No result (Match abandoned due to {} - without toss)'.format(data['reason']) if data['toss_status'] == 'without_toss' else 'No result (Match abandoned due to {})'.format(data['reason'])
     FR.Win_T = "NA"
+    FR.Match_Type = data.get('match_type',
+                              'NO_RESULT_WITHOUT_TOSS' if data['toss_status'] == 'without_toss'
+                              else 'NO_RESULT_AFTER_PLAY' if data['toss_status'] == 'after_play'
+                              else 'NO_RESULT_AFTER_TOSS')
+    FR.Result_Data = {'match_type': FR.Match_Type, 'reason': data['reason'],
+                      'toss_status': data['toss_status']}
     FR.A_info = {'runs':0, 'overs':0.0, 'wkts':0} if data['toss_status'] == 'without_toss' else data['team_A']
     FR.B_info = {'runs':0, 'overs':0.0, 'wkts':0} if data['toss_status'] == 'without_toss' else data['team_B']
     db.session.commit()
@@ -130,8 +181,27 @@ def upMatchAbandoned(data):
 def upMatchDLS(data):
     FR = Fixture.query.filter_by(Match_No=str(data['match'])).first()
     a, b = FR.Team_A, FR.Team_B
-    FR.Result = '{} won by {} {} (DLS method - Target {} in {} Ovrs)'.format(full_name[data['result']['win_team']], data['result']['win_by'], data['result']['win_type'], data['result']['dls_target'], data['result']['dls_overs'])
+    notes = ['DLS method - Target {} in {} Ovrs'.format(
+        data['result']['dls_target'], data['result']['dls_overs'])]
+    reduced_note = _reduced_note(data)
+    if reduced_note:
+        notes.append(reduced_note)
+    FR.Result = '{} won by {} {} ({})'.format(
+        full_name[data['result']['win_team']], data['result']['win_by'],
+        data['result']['win_type'], '; '.join(notes))
     FR.Win_T = data['result']['win_team']
+    FR.Match_Type = data.get('match_type',
+                              'REDUCED_OVERS_DLS' if data['team_A'].get('maxOvers', 20) != 20 else 'DLS')
+    FR.Result_Data = {
+        'winner': data['result']['win_team'],
+        'margin': data['result']['win_by'],
+        'margin_type': data['result']['win_type'],
+        'dls_target': data['result']['dls_target'],
+        'dls_overs': data['result']['dls_overs'],
+        'overs_per_side': data['team_A'].get('maxOvers', 20),
+        'reduced_reason': data.get('reduced_reason', ''),
+        'match_type': FR.Match_Type,
+    }
     FR.A_info, FR.B_info = _innings(data['team_A']), _innings(data['team_B'])
     db.session.commit()
     if data['match'].isdigit():
@@ -146,6 +216,8 @@ def delMatchNormal(data):
         delPTNormal(b, FR.B_info, FR.A_info, data['match'], FR.Win_T)
     FR.Result = None
     FR.Win_T = None
+    FR.Match_Type = None
+    FR.Result_Data = None
     FR.A_info = {'runs':0, 'overs':0.0, 'wkts':0}
     FR.B_info = {'runs':0, 'overs':0.0, 'wkts':0}
     db.session.commit()
@@ -158,6 +230,8 @@ def delMatchSuperOver(data):
         delPTSuperOver(b, FR.B_info, FR.A_info, data['match'], FR.Win_T)
     FR.Result = None
     FR.Win_T = None
+    FR.Match_Type = None
+    FR.Result_Data = None
     FR.A_info = {'runs':0, 'overs':0.0, 'wkts':0}
     FR.B_info = {'runs':0, 'overs':0.0, 'wkts':0}
     db.session.commit()
@@ -170,6 +244,8 @@ def delMatchTied(data):
         delPTTied(b, FR.B_info, FR.A_info, data['match'])
     FR.Result = None
     FR.Win_T = None
+    FR.Match_Type = None
+    FR.Result_Data = None
     FR.A_info = {'runs':0, 'overs':0.0, 'wkts':0}
     FR.B_info = {'runs':0, 'overs':0.0, 'wkts':0}
     db.session.commit()
@@ -182,6 +258,8 @@ def delMatchAbandoned(data):
         delPTAbandoned(b, data['match'])
     FR.Result = None
     FR.Win_T = None
+    FR.Match_Type = None
+    FR.Result_Data = None
     FR.A_info = {'runs':0, 'overs':0.0, 'wkts':0}
     FR.B_info = {'runs':0, 'overs':0.0, 'wkts':0}
     db.session.commit()
@@ -194,6 +272,8 @@ def delMatchDLS(data):
         delPTDLS(b, FR.B_info, FR.A_info, data['match'], FR.Win_T)
     FR.Result = None
     FR.Win_T = None
+    FR.Match_Type = None
+    FR.Result_Data = None
     FR.A_info = {'runs':0, 'overs':0.0, 'wkts':0}
     FR.B_info = {'runs':0, 'overs':0.0, 'wkts':0}
     db.session.commit()
